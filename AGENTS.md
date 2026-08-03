@@ -1,53 +1,47 @@
-# Project Conventions
+# ManualTournaments — Agent Reference
 
-## Java 8 Compatibility (MUST)
+Spigot/Paper tournament plugin. Brackets, fights, kits, arenas, MySQL persistence.
 
-This plugin supports Minecraft 1.8 through 1.21+. **All source code MUST compile with Java 8 target (`-target 8`).**
+## Project Info
 
-### Rules
-- **No Java 9+ language features**: No `var`, no collection factory methods (`List.of`, `Map.of`, `Set.of`), no `java.util.Optional` methods added in Java 9+, no Stream API additions from Java 9+, no `Files.readString`/`writeString`, no `java.lang.Module`, no `Records`, no `sealed classes`, no `pattern matching`, no `switch expressions`.
-- **Only Java 8 APIs**: Use Guava or Commons Lang equivalents for anything not in Java 8. Use `org.bukkit.util.StringUtil` where available.
-- **Lombok is allowed**: `@Getter`, `@Setter`, `@SneakyThrows`, `@AllArgsConstructor` etc. are fine (compiles to regular Java 8 bytecode).
-- **Test code is exempt**: Tests compile with Java 21 (MockBukkit requires it), but must still avoid testing Java 9+ features in the plugin code itself.
+- **Build:** Maven + Shade (Java 8 target, JDK 21 for Paper API)
+- **Path:** `D:/Projects/java/minecraft/ManualTournaments`
+- **API:** Paper 1.21.11-R0.1-SNAPSHOT
+- **Group:** net.flex
+- **Version:** 1.5.1
 
-### Maven setup
-- `pom.xml` uses `maven-compiler-plugin` with `<source>8</source>` and `<target>8</target>` for main compilation.
-- Test compilation uses Java 21.
-- CI uses JDK 21 with `--release 8` equivalence for main sources.
+## Build Commands
 
-## Server Runtime Files
+```bash
+# Quick compile
+cd "D:/Projects/java/minecraft/ManualTournaments"
+JAVA_HOME="C:/Program Files/Java/jdk-21" \
+  "/c/Users/Wildbot/AppData/Local/Programs/IntelliJ IDEA Ultimate/plugins/maven/lib/maven3/bin/mvn.cmd" \
+  compile
 
-All local server files (worlds, config, logs, plugins, etc.) go in `server/`. This keeps the repo root clean.
-
-## Local Dev Server
-
-Run a Paper/Spigot server with the plugin loaded from IntelliJ:
-
-1. **Download a Paper server jar** for each MC version you want to test
-2. Place it at `server/versions/<version>/paper-<version>.jar` (e.g. `server/versions/1.21/paper-1.21.jar`)
-3. Run the server once manually to generate config files (let it stop)
-4. From IntelliJ, pick a **Server 1.xx** run configuration from the toolbar dropdown and click Run/Debug
-
-The script (`scripts/StartServer.ps1`) will build the plugin, deploy it, and start the server with JPDA debugging on `localhost:50xx` (5005–5009). In Debug mode, attach a Remote JVM debugger to the corresponding port to set breakpoints in plugin code.
-
-Available run configurations (each on a unique debug port):
-
-| Name | Version | Debug Port |
-|------|---------|------------|
-| Server 1.8  | 1.8  | 5005 |
-| Server 1.12 | 1.12 | 5006 |
-| Server 1.16 | 1.16 | 5007 |
-| Server 1.20 | 1.20 | 5008 |
-| Server 1.21 | 1.21 | 5009 |
-
-### Creating a server version directory
-
+# Full package with shade
+JAVA_HOME="C:/Program Files/Java/jdk-21" \
+  "/c/Users/Wildbot/AppData/Local/Programs/IntelliJ IDEA Ultimate/plugins/maven/lib/maven3/bin/mvn.cmd" \
+  package
 ```
-server/versions/<version>/
-├── paper-<version>.jar       # or spigot-<version>.jar
-├── server.properties
-├── bukkit.yml
-├── plugins/
-│   └── ManualTournaments.jar  # (auto-deployed by the script)
-└── ...                        # other server files
-```
+
+## Architecture
+
+- **TournamentManager** — singleton with YAML persistence (phase machine: REGISTRATION → IN_PROGRESS → FINISHED/CANCELLED)
+- **Fight system** — `FightContext.onFightEnd` for auto-progression between bracket rounds
+- **Configurable per tournament** — arena, kit, teamSize, matchTimeout, prize commands
+- **Message config** — `{placeholder}` substitution via `tmsg()`
+- **MySQL** — connector-java shaded into jar
+- **PlaceholderAPI** — server provides at runtime (provided scope)
+
+## Key Patterns
+
+- Static mutable state for Bukkit event model (single-threaded, acceptable)
+- Feature detection via try-catch, not version checks
+- Reflection for removed classes (Potion API in 1.13+)
+- Cross-version compat back to 1.8
+- Lombok for boilerplate (provided scope only)
+
+## Load skills
+
+When working on this project, load `minecraft-mod-dev` and `ci-github-workflows` skills from `.opencode/skills/`.
