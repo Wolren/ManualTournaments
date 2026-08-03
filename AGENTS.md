@@ -1,4 +1,4 @@
-# ManualTournaments — Agent Reference
+# ManualTournaments - Agent Reference
 
 Spigot/Paper tournament plugin. Brackets, fights, kits, arenas, MySQL persistence.
 
@@ -27,12 +27,12 @@ JAVA_HOME="C:/Program Files/Java/jdk-21" \
 
 ## Architecture
 
-- **TournamentManager** — singleton with YAML persistence (phase machine: REGISTRATION → IN_PROGRESS → FINISHED/CANCELLED)
-- **Fight system** — `FightContext.onFightEnd` for auto-progression between bracket rounds
-- **Configurable per tournament** — arena, kit, teamSize, matchTimeout, prize commands
-- **Message config** — `{placeholder}` substitution via `tmsg()`
-- **MySQL** — connector-java shaded into jar
-- **PlaceholderAPI** — server provides at runtime (provided scope)
+- **TournamentManager** - singleton with YAML persistence (phase machine: REGISTRATION → IN_PROGRESS → FINISHED/CANCELLED)
+- **Fight system** - `FightContext.onFightEnd` for auto-progression between bracket rounds
+- **Configurable per tournament** - arena, kit, teamSize, matchTimeout, prize commands
+- **Message config** - `{placeholder}` substitution via `tmsg()`
+- **MySQL** - connector-java shaded into jar
+- **PlaceholderAPI** - server provides at runtime (provided scope)
 
 ## Key Patterns
 
@@ -41,7 +41,3 @@ JAVA_HOME="C:/Program Files/Java/jdk-21" \
 - Reflection for removed classes (Potion API in 1.13+)
 - Cross-version compat back to 1.8
 - Lombok for boilerplate (provided scope only)
-
-## Load skills
-
-When working on this project, load `minecraft-mod-dev` and `ci-github-workflows` skills from `.opencode/skills/`.
