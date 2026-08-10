@@ -101,9 +101,24 @@ public class TournamentManager {
             config.set(path + "prizeCommands", t.getPrizeCommands());
             config.set(path + "paused", t.isPaused());
             config.set(path + "matchTimeout", t.getMatchTimeout());
+            config.set(path + "currentRound", t.getCurrentRound());
             List<String> uuids = new ArrayList<>();
             for (UUID u : t.getPlayers()) uuids.add(u.toString());
             config.set(path + "players", uuids);
+            if (t.isTeamTournament()) {
+                List<String> teamEntries = new ArrayList<>();
+                for (Map.Entry<UUID, List<UUID>> entry : t.getTeamMembersMap().entrySet()) {
+                    StringBuilder sb = new StringBuilder(entry.getKey().toString());
+                    for (UUID m : entry.getValue()) {
+                        sb.append(';').append(m);
+                    }
+                    teamEntries.add(sb.toString());
+                }
+                config.set(path + "teamMembers", teamEntries);
+            }
+            if (!t.getBracket().isEmpty()) {
+                config.set(path + "bracket", t.serializeBracket());
+            }
             if (t.getWinner() != null) {
                 config.set(path + "winner", t.getWinner().toString());
             }
@@ -165,6 +180,30 @@ public class TournamentManager {
             for (String s : config.getStringList(path + "players")) {
                 try {
                     t.addPlayer(UUID.fromString(s));
+                } catch (IllegalArgumentException ignored) {}
+            }
+
+            if (config.isSet(path + "currentRound")) {
+                t.setCurrentRound(config.getInt(path + "currentRound"));
+            }
+            if (config.isSet(path + "teamMembers")) {
+                for (String entry : config.getStringList(path + "teamMembers")) {
+                    String[] parts = entry.split(";");
+                    if (parts.length < 2) continue;
+                    try {
+                        UUID captain = UUID.fromString(parts[0]);
+                        for (int i = 1; i < parts.length; i++) {
+                            t.addTeamMember(captain, UUID.fromString(parts[i]));
+                        }
+                    } catch (IllegalArgumentException ignored) {}
+                }
+            }
+            if (config.isSet(path + "bracket")) {
+                t.loadBracket(config.getList(path + "bracket"));
+            }
+            if (config.isSet(path + "winner")) {
+                try {
+                    t.setWinner(UUID.fromString(config.getString(path + "winner")));
                 } catch (IllegalArgumentException ignored) {}
             }
 
@@ -281,6 +320,11 @@ public class TournamentManager {
             broadcast(tournament, "§7" + wName + " §7advances (bye)");
         } else {
             String loserName = getName(loser);
+            tmsg(tournament, "tournament-match-end",
+                    new HashMap<String, String>() {{
+                        put("winner", wName);
+                        put("loser", loserName);
+                    }});
             broadcast(tournament, "§a" + wName + " §7defeated §c" + loserName);
         }
 
@@ -304,8 +348,10 @@ public class TournamentManager {
     public void scheduleNextMatches(Tournament tournament) {
         if (tournament.getPhase() != Tournament.Phase.IN_PROGRESS) return;
         if (tournament.isPaused()) return;
+        if (tournament.getBracket().isEmpty()) return; // not generated yet
 
         int activeRound = tournament.getActiveRound();
+        if (activeRound < 0 || activeRound >= tournament.getBracket().size()) return;
         for (int m = 0; m < tournament.getBracket().get(activeRound).size(); m++) {
             TournamentMatch match = tournament.getMatch(activeRound, m);
             if (match == null || match.isPlayed()) continue;
@@ -350,7 +396,8 @@ public class TournamentManager {
                     : tournament.getTeamShortName(p2Id);
             Bukkit.getLogger().info("[ManualTournaments] Match " + tournament.getName()
                     + " R" + round + "M" + matchIndex + " forfeited - " + forfeiter + " offline");
-            broadcast(tournament, "§6Match forfeited — §e" + forfeiter + " §7was offline");
+            tmsg(tournament, "tournament-match-forfeit",
+                    Collections.singletonMap("player", forfeiter));
             onMatchComplete(tournament, match, winner);
             return;
         }
@@ -361,7 +408,11 @@ public class TournamentManager {
         String t2Name = tournament.isTeamTournament()
                 ? tournament.getTeamShortName(p2Id)
                 : (team2.get(0) != null ? team2.get(0).getName() : "?");
-        broadcast(tournament, "§7⚔ Match: §e" + t1Name + " §7vs §e" + t2Name);
+        tmsg(tournament, "tournament-match-start",
+                new HashMap<String, String>() {{
+                    put("p1", t1Name);
+                    put("p2", t2Name);
+                }});
         Bukkit.getLogger().info("[ManualTournaments] " + tournament.getName()
                 + " R" + round + " M" + matchIndex + ": " + t1Name + " vs " + t2Name);
 

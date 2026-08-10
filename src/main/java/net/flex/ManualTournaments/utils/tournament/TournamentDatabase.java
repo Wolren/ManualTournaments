@@ -44,7 +44,12 @@ public class TournamentDatabase {
             String host = config.getString("mysql.url", "localhost:3306");
             String username = config.getString("mysql.username", "root");
             String password = config.getString("mysql.password", "");
-            String jdbcUrl = "jdbc:mysql://" + host
+            // Database name must be in the URL path: createDatabaseIfNotExist only
+            // applies to the database named in the path, and every pooled connection
+            // derives its default schema from this URL. Without it, "USE ManualTournaments"
+            // below only affects the init connection and every later query fails
+            // with "No database selected".
+            String jdbcUrl = "jdbc:mysql://" + host + "/ManualTournaments"
                     + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true";
 
             HikariConfig hikariConfig = new HikariConfig();
@@ -82,9 +87,15 @@ public class TournamentDatabase {
                     "  scheduled_start_time BIGINT NOT NULL DEFAULT 0," +
                     "  match_timeout INT NOT NULL DEFAULT 0," +
                     "  paused BOOLEAN NOT NULL DEFAULT FALSE," +
-                    "  winner VARCHAR(36) DEFAULT NULL" +
+                    "  winner VARCHAR(36) DEFAULT NULL," +
+                    "  current_round INT NOT NULL DEFAULT 0," +
+                    "  bracket_data MEDIUMTEXT DEFAULT NULL" +
                     ")"
                 );
+                ensureColumn(stmt, "mt_tournaments", "current_round",
+                        "ALTER TABLE mt_tournaments ADD COLUMN current_round INT NOT NULL DEFAULT 0");
+                ensureColumn(stmt, "mt_tournaments", "bracket_data",
+                        "ALTER TABLE mt_tournaments ADD COLUMN bracket_data MEDIUMTEXT DEFAULT NULL");
                 stmt.execute(
                     "CREATE TABLE IF NOT EXISTS mt_tournament_players (" +
                     "  tournament_name VARCHAR(64) NOT NULL," +
@@ -133,6 +144,23 @@ public class TournamentDatabase {
     }
 
     /**
+     * Add a column to an existing table if it is missing (migration for
+     * installs created before the column existed). Duplicate-column errors
+     * are expected when the column already exists and are ignored.
+     */
+    private void ensureColumn(Statement stmt, String table, String column, String alterSql) {
+        try {
+            stmt.execute(alterSql);
+        } catch (SQLException e) {
+            // Duplicate column name (1060) means the column already exists.
+            if (e.getErrorCode() != 1060) {
+                Main.getPlugin().getLogger().log(Level.WARNING,
+                        "[TournamentDB] Could not migrate column " + table + "." + column, e);
+            }
+        }
+    }
+
+    /**
      * Close the connection pool.
      */
     public void close() {
@@ -169,12 +197,14 @@ public class TournamentDatabase {
             // Upsert tournament
             try (PreparedStatement ps = conn.prepareStatement(
                     "INSERT INTO mt_tournaments (name, phase, max_players, team_size, arena_name, kit_name, " +
-                    "  created_time, scheduled_start_time, match_timeout, paused, winner) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+                    "  created_time, scheduled_start_time, match_timeout, paused, winner, current_round, bracket_data) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
                     "ON DUPLICATE KEY UPDATE " +
                     "  phase=VALUES(phase), max_players=VALUES(max_players), team_size=VALUES(team_size), " +
                     "  arena_name=VALUES(arena_name), kit_name=VALUES(kit_name), paused=VALUES(paused), " +
-                    "  winner=VALUES(winner)"
+                    "  winner=VALUES(winner), scheduled_start_time=VALUES(scheduled_start_time), " +
+                    "  match_timeout=VALUES(match_timeout), current_round=VALUES(current_round), " +
+                    "  bracket_data=VALUES(bracket_data)"
             )) {
                 ps.setString(1, t.getName());
                 ps.setString(2, t.getPhase().name());
@@ -187,6 +217,9 @@ public class TournamentDatabase {
                 ps.setInt(9, t.getMatchTimeout());
                 ps.setBoolean(10, t.isPaused());
                 ps.setString(11, t.getWinner() != null ? t.getWinner().toString() : null);
+                ps.setInt(12, t.getCurrentRound());
+                ps.setString(13, t.getBracket() != null && !t.getBracket().isEmpty()
+                        ? TournamentSerializer.encode(t.getBracket()) : null);
                 ps.executeUpdate();
             }
 
@@ -289,6 +322,7 @@ public class TournamentDatabase {
                 t.setScheduledStartTime(rs.getLong("scheduled_start_time"));
                 t.setMatchTimeout(rs.getInt("match_timeout"));
                 t.setPaused(rs.getBoolean("paused"));
+                t.setCurrentRound(rs.getInt("current_round"));
 
                 // Parse comma-separated player UUIDs
                 String playerList = rs.getString("player_list");
@@ -298,16 +332,52 @@ public class TournamentDatabase {
                     }
                 }
 
-                // Parse pipe-separated prize commands
+                // Parse pipe-separated prize commands, ordered by prize_index.
+                // DISTINCT in the SQL keeps the JOIN-with-players from duplicating
+                // rows; ordering is restored here by index.
                 String prizeList = rs.getString("prize_list");
                 if (prizeList != null && !prizeList.isEmpty()) {
                     // prize_list has format "0:command1|1:command2"
+                    TreeMap<Integer, String> prizes = new TreeMap<>();
                     for (String entry : prizeList.split("\\|")) {
                         int colonIdx = entry.indexOf(':');
                         if (colonIdx > 0 && colonIdx < entry.length() - 1) {
-                            t.addPrizeCommand(entry.substring(colonIdx + 1));
+                            try {
+                                prizes.put(Integer.parseInt(entry.substring(0, colonIdx)),
+                                        entry.substring(colonIdx + 1));
+                            } catch (NumberFormatException ignored) {}
                         }
                     }
+                    for (String command : prizes.values()) {
+                        t.addPrizeCommand(command);
+                    }
+                }
+
+                // Restore team rosters
+                try (PreparedStatement teamPs = conn.prepareStatement(
+                        "SELECT captain_uuid, member_uuid FROM mt_tournament_team_members " +
+                        "WHERE tournament_name = ? ORDER BY member_order")) {
+                    teamPs.setString(1, name);
+                    try (ResultSet teamRs = teamPs.executeQuery()) {
+                        while (teamRs.next()) {
+                            try {
+                                t.addTeamMember(UUID.fromString(teamRs.getString("captain_uuid")),
+                                        UUID.fromString(teamRs.getString("member_uuid")));
+                            } catch (IllegalArgumentException ignored) {}
+                        }
+                    }
+                }
+
+                // Restore bracket
+                String bracketData = rs.getString("bracket_data");
+                if (bracketData != null && !bracketData.isEmpty()) {
+                    t.loadBracketMatches(TournamentSerializer.decode(bracketData));
+                }
+
+                // Restore winner
+                String winnerStr = rs.getString("winner");
+                if (winnerStr != null && !winnerStr.isEmpty()) {
+                    try { t.setWinner(UUID.fromString(winnerStr)); } catch (IllegalArgumentException ignored) {}
                 }
 
                 result.put(name, t);

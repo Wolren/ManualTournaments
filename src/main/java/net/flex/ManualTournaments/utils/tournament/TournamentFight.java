@@ -164,25 +164,41 @@ public class TournamentFight implements FightType {
 
     /**
      * Determine the winner from team survivor state.
-     * Falls back to health comparison if both players are alive (timeout scenario).
+     * Falls back to health comparison if both teams still have living members
+     * (timeout / stopped-fight scenario).
      */
     private UUID determineWinner() {
-        // Check context.teams for surviving members
+        // Collect survivors per team so we can compare health when both sides live.
+        UUID team1Survivor = null;
+        UUID team2Survivor = null;
+
         if (context != null && context.teams != null) {
             for (Map.Entry<Team, Set<UUID>> entry : context.teams.entrySet()) {
-                Set<UUID> members = entry.getValue();
-                if (members != null && !members.isEmpty()) {
-                    UUID survivor = members.iterator().next();
-                    // Verify this player is actually online and alive
-                    Player p = Bukkit.getPlayer(survivor);
-                    if (p != null && p.isOnline() && !p.isDead()) {
-                        return survivor;
+                for (UUID uid : entry.getValue()) {
+                    Player p = Bukkit.getPlayer(uid);
+                    if (p == null || !p.isOnline() || p.isDead()) continue;
+                    if (entry.getKey().getName().equals("1")) {
+                        if (team1Survivor == null) team1Survivor = uid;
+                    } else if (entry.getKey().getName().equals("2")) {
+                        if (team2Survivor == null) team2Survivor = uid;
                     }
                 }
             }
         }
 
-        // Fallback: whoever has more health
+        if (team1Survivor != null && team2Survivor == null) return team1Survivor;
+        if (team1Survivor == null && team2Survivor != null) return team2Survivor;
+
+        // Both teams have living members — health decides.
+        if (team1Survivor != null && team2Survivor != null) {
+            Player p1 = Bukkit.getPlayer(team1Survivor);
+            Player p2 = Bukkit.getPlayer(team2Survivor);
+            double h1 = p1 != null ? p1.getHealth() : 0;
+            double h2 = p2 != null ? p2.getHealth() : 0;
+            return h1 >= h2 ? team1Survivor : team2Survivor;
+        }
+
+        // No survivors recorded — fall back to captain health comparison.
         boolean p1Online = player1 != null && player1.isOnline();
         boolean p2Online = player2 != null && player2.isOnline();
 

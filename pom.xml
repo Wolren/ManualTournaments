@@ -9,6 +9,10 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <api.version>1.21.11-R0.1-SNAPSHOT</api.version>
+        <!-- HikariCP 6+ requires Java 11; shaded into the final jar, so the
+             plugin's own bytecode floor must match or Java 8 servers hit
+             UnsupportedClassVersionError when MySQL is enabled. -->
+        <maven.compiler.release>11</maven.compiler.release>
     </properties>
     <repositories>
         <repository>
@@ -97,13 +101,13 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.15.0</version>
                 <configuration>
-                    <release>8</release>
+                    <release>${maven.compiler.release}</release>
                 </configuration>
                 <executions>
                     <execution>
                         <id>default-compile</id>
                         <configuration>
-                            <release>8</release>
+                            <release>${maven.compiler.release}</release>
                         </configuration>
                     </execution>
                     <execution>

@@ -129,9 +129,15 @@ class TournamentTest {
         Tournament t = makeTournament(5);
         t.generateBracket();
         assertEquals(3, t.getTotalRounds()); // next power of 2 = 8 -> 3 rounds
-        // 5 players -> 8 slots with 3 byes; 2 byes produce auto-played matches
-        long played = t.getBracket().get(0).stream().filter(TournamentMatch::isPlayed).count();
-        assertTrue(played >= 1, "Expected at least 1 auto-played bye match, got " + played);
+        // 5 players -> 8 slots with 3 byes; no match may contain two nulls
+        long byeCount = t.getBracket().get(0).stream().filter(TournamentMatch::isBye).count();
+        assertEquals(3, byeCount);
+        for (TournamentMatch match : t.getBracket().get(0)) {
+            boolean hasPlayer1 = match.getPlayer1() != null;
+            boolean hasPlayer2 = match.getPlayer2() != null;
+            assertTrue(hasPlayer1 || hasPlayer2, "match with both slots null at r0m"
+                    + match.getMatchIndex());
+        }
     }
 
     @Test
@@ -212,25 +218,73 @@ class TournamentTest {
     // === Bye handling ===
 
     @Test
-    void testByesAutoAdvance() {
+    void testByesUnplayedAtGeneration() {
         Tournament t = makeTournament(3);
         t.generateBracket();
         // 3 players -> 4 slots -> 1 bye
         long byeCount = t.getBracket().get(0).stream().filter(TournamentMatch::isBye).count();
         assertEquals(1, byeCount);
-        // Bye matches should auto-play on generation
+        // Bye matches are NOT pre-played — scheduleNextMatches advances them
         long played = t.getBracket().get(0).stream().filter(TournamentMatch::isPlayed).count();
-        assertEquals(1, played);
+        assertEquals(0, played);
+        // The single player in the bye match is a real player, not null
+        TournamentMatch bye = t.getBracket().get(0).stream().filter(TournamentMatch::isBye)
+                .findFirst().orElseThrow();
+        assertNotNull(bye.getPlayer1());
+        assertNull(bye.getPlayer2());
     }
 
     @Test
     void testByeWinnerNotNull() {
         Tournament t = makeTournament(3);
         t.generateBracket();
-        for (TournamentMatch match : t.getBracket().get(0)) {
-            if (match.isBye()) {
-                assertTrue(match.isPlayed());
-                assertNotNull(match.getWinner());
+        // Advancing the bye match (as scheduleNextMatches does) yields a non-null winner
+        TournamentMatch bye = t.getBracket().get(0).stream().filter(TournamentMatch::isBye)
+                .findFirst().orElseThrow();
+        UUID winner = bye.getPlayer1() != null ? bye.getPlayer1() : bye.getPlayer2();
+        assertNotNull(winner);
+        t.advanceWinner(bye.getRound(), bye.getMatchIndex(), winner);
+        assertTrue(bye.isPlayed());
+        assertEquals(winner, bye.getWinner());
+    }
+
+    @Test
+    void testNonPowerOf2BracketCompletes() {
+        // Regression: 5, 6, 7 player brackets used to stall forever because
+        // byes were pre-played and their winners never advanced.
+        for (int n : new int[]{3, 5, 6, 7, 9, 12, 15}) {
+            Tournament t = makeTournament(n);
+            t.generateBracket();
+            // Simulate scheduleNextMatches: advance byes, then play full matches (p1 wins)
+            for (int guard = 0; guard < 100; guard++) {
+                boolean progressed = false;
+                for (int r = 0; r < t.getBracket().size(); r++) {
+                    for (TournamentMatch m : t.getBracket().get(r)) {
+                        if (m.isPlayed()) continue;
+                        if (m.isBye()) {
+                            UUID winner = m.getPlayer1() != null ? m.getPlayer1() : m.getPlayer2();
+                            t.advanceWinner(r, m.getMatchIndex(), winner);
+                            progressed = true;
+                        } else if (m.getPlayer1() != null && m.getPlayer2() != null) {
+                            t.advanceWinner(r, m.getMatchIndex(), m.getPlayer1());
+                            progressed = true;
+                        }
+                    }
+                }
+                if (!progressed) break;
+            }
+            assertEquals(Tournament.Phase.FINISHED, t.getPhase(),
+                    "tournament with " + n + " players stalled");
+            assertNotNull(t.getWinner(),
+                    "tournament with " + n + " players has no winner");
+            // Every played match must have a real winner
+            for (List<TournamentMatch> round : t.getBracket()) {
+                for (TournamentMatch m : round) {
+                    if (m.isPlayed()) {
+                        assertNotNull(m.getWinner(), "null winner at n=" + n + " r" + m.getRound()
+                                + "m" + m.getMatchIndex());
+                    }
+                }
             }
         }
     }
@@ -327,6 +381,64 @@ class TournamentTest {
         Tournament restored = Tournament.deserialize(data);
         // Phase should be preserved from the generated state
         assertEquals(Tournament.Phase.IN_PROGRESS, restored.getPhase());
+    }
+
+    @Test
+    void testSerializeBracketRoundTrip() {
+        Tournament t = makeTournament(6);
+        t.generateBracket();
+        // Play round 0: advance both real matches and one bye
+        for (TournamentMatch m : t.getBracket().get(0)) {
+            if (m.isPlayed()) continue;
+            UUID winner = m.getPlayer1() != null ? m.getPlayer1() : m.getPlayer2();
+            if (winner == null) continue;
+            t.advanceWinner(0, m.getMatchIndex(), winner);
+        }
+        java.util.Map<String, Object> data = t.serialize();
+        Tournament restored = Tournament.deserialize(data);
+
+        assertEquals(Tournament.Phase.IN_PROGRESS, restored.getPhase());
+        assertEquals(t.getTotalRounds(), restored.getTotalRounds());
+        assertEquals(t.getCurrentRound(), restored.getCurrentRound());
+        assertEquals(t.getBracket().size(), restored.getBracket().size());
+        for (int r = 0; r < t.getBracket().size(); r++) {
+            assertEquals(t.getBracket().get(r).size(), restored.getBracket().get(r).size());
+            for (int m = 0; m < t.getBracket().get(r).size(); m++) {
+                TournamentMatch a = t.getBracket().get(r).get(m);
+                TournamentMatch b = restored.getBracket().get(r).get(m);
+                assertEquals(a.getPlayer1(), b.getPlayer1());
+                assertEquals(a.getPlayer2(), b.getPlayer2());
+                assertEquals(a.getWinner(), b.getWinner());
+                assertEquals(a.isPlayed(), b.isPlayed());
+            }
+        }
+    }
+
+    @Test
+    void testSerializerCompactCodec() {
+        Tournament t = makeTournament(6);
+        t.generateBracket();
+        for (TournamentMatch m : t.getBracket().get(0)) {
+            if (m.isPlayed()) continue;
+            UUID winner = m.getPlayer1() != null ? m.getPlayer1() : m.getPlayer2();
+            if (winner == null) continue;
+            t.advanceWinner(0, m.getMatchIndex(), winner);
+        }
+        String wire = net.flex.ManualTournaments.utils.tournament.TournamentSerializer.encode(t.getBracket());
+        Tournament restored = new Tournament("wire", 64, "a", "k");
+        restored.loadBracketMatches(net.flex.ManualTournaments.utils.tournament.TournamentSerializer.decode(wire));
+        assertEquals(t.getBracket().size(), restored.getBracket().size());
+        for (int r = 0; r < t.getBracket().size(); r++) {
+            assertEquals(t.getBracket().get(r).size(), restored.getBracket().get(r).size());
+            for (int m = 0; m < t.getBracket().get(r).size(); m++) {
+                TournamentMatch a = t.getBracket().get(r).get(m);
+                TournamentMatch b = restored.getBracket().get(r).get(m);
+                assertEquals(a.getPlayer1(), b.getPlayer1());
+                assertEquals(a.getPlayer2(), b.getPlayer2());
+                assertEquals(a.getWinner(), b.getWinner());
+                assertEquals(a.isPlayed(), b.isPlayed());
+            }
+        }
     }
 
     // === Edge cases ===

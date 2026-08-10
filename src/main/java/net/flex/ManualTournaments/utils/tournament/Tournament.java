@@ -73,6 +73,10 @@ public class Tournament {
 
     void setPhase(Phase phase) { this.phase = phase; }
 
+    void setCurrentRound(int round) { this.currentRound = Math.max(0, round); }
+
+    void setWinner(UUID winner) { this.winner = winner; }
+
     public void setArenaName(String arenaName) { this.arenaName = arenaName; }
     public void setKitName(String kitName) { this.kitName = kitName; }
     public void setStartedByForce(boolean v) { startedByForce = v; }
@@ -101,6 +105,20 @@ public class Tournament {
      */
     public Set<UUID> getTeamCaptains() {
         return teamMembers.keySet();
+    }
+
+    /**
+     * Get the raw captain -> roster map for persistence.
+     */
+    public Map<UUID, List<UUID>> getTeamMembersMap() {
+        return Collections.unmodifiableMap(teamMembers);
+    }
+
+    /**
+     * Restore a team roster from persistence (captain -> members).
+     */
+    public void addTeamMember(UUID captain, UUID member) {
+        teamMembers.computeIfAbsent(captain, k -> new ArrayList<>()).add(member);
     }
 
     /**
@@ -176,22 +194,23 @@ public class Tournament {
         int numRounds = (int) (Math.log(totalSlots) / Math.log(2));
         int byes = totalSlots - bracketParticipants.size();
 
-        List<UUID> roundPlayers = new ArrayList<>(bracketParticipants);
-        for (int i = 0; i < byes; i++) {
-            roundPlayers.add(null);
+        // Distribute byes so no round-0 match has two null slots.
+        // Nulls occupy the first `byes` odd positions: (p1,null),(p2,null),...,(pB,null),(pB+1,pB+2),...
+        List<UUID> roundPlayers = new ArrayList<>(Collections.nCopies(totalSlots, (UUID) null));
+        int playerIdx = 0;
+        for (int i = 0; i < totalSlots; i++) {
+            if (i % 2 == 1 && i / 2 < byes) {
+                continue; // bye slot stays null
+            }
+            roundPlayers.set(i, bracketParticipants.get(playerIdx++));
         }
 
-        // Round 0
+        // Round 0 — byes are left unplayed; scheduleNextMatches() advances them.
         List<TournamentMatch> firstRound = new ArrayList<>();
         for (int m = 0; m < roundPlayers.size() / 2; m++) {
             UUID p1 = roundPlayers.get(m * 2);
             UUID p2 = roundPlayers.get(m * 2 + 1);
-            TournamentMatch match = new TournamentMatch(p1, p2, 0, m);
-            if (p1 == null || p2 == null) {
-                UUID winner = p1 != null ? p1 : p2;
-                match.setWinner(winner);
-            }
-            firstRound.add(match);
+            firstRound.add(new TournamentMatch(p1, p2, 0, m));
         }
         bracket.add(firstRound);
 
@@ -330,6 +349,7 @@ public class Tournament {
         map.put("scheduledStartTime", scheduledStartTime);
         map.put("prizeCommands", prizeCommands);
         map.put("matchTimeout", matchTimeout);
+        map.put("currentRound", currentRound);
         List<String> uuids = new ArrayList<>();
         for (UUID u : players) uuids.add(u.toString());
         map.put("players", uuids);
@@ -343,8 +363,86 @@ public class Tournament {
             }
             map.put("teamMembers", serializedTeams);
         }
+        // Serialize the bracket so in-progress tournaments survive reloads
+        if (!bracket.isEmpty()) {
+            map.put("bracket", serializeBracket());
+        }
         if (winner != null) map.put("winner", winner.toString());
         return map;
+    }
+
+    /**
+     * Serialize the bracket as a nested list of match maps.
+     * Format: List<List<Map>> where each match map has
+     * player1/player2/winner (UUID strings or null), played (bool), round, matchIndex.
+     */
+    public List<List<Map<String, Object>>> serializeBracket() {
+        List<List<Map<String, Object>>> out = new ArrayList<>();
+        for (List<TournamentMatch> round : bracket) {
+            List<Map<String, Object>> roundOut = new ArrayList<>();
+            for (TournamentMatch m : round) {
+                Map<String, Object> mm = new HashMap<>();
+                mm.put("player1", m.getPlayer1() != null ? m.getPlayer1().toString() : null);
+                mm.put("player2", m.getPlayer2() != null ? m.getPlayer2().toString() : null);
+                mm.put("winner", m.getWinner() != null ? m.getWinner().toString() : null);
+                mm.put("played", m.isPlayed());
+                mm.put("round", m.getRound());
+                mm.put("matchIndex", m.getMatchIndex());
+                roundOut.add(mm);
+            }
+            out.add(roundOut);
+        }
+        return out;
+    }
+
+    /**
+     * Restore the bracket from a nested list of match maps (see serializeBracket).
+     */
+    @SuppressWarnings("unchecked")
+    public void loadBracket(List<?> data) {
+        bracket.clear();
+        if (data == null) return;
+        for (Object roundObj : data) {
+            if (!(roundObj instanceof List)) continue;
+            List<TournamentMatch> round = new ArrayList<>();
+            for (Object matchObj : (List<?>) roundObj) {
+                if (!(matchObj instanceof Map)) continue;
+                Map<String, Object> mm = (Map<String, Object>) matchObj;
+                UUID p1 = parseUuid(mm.get("player1"));
+                UUID p2 = parseUuid(mm.get("player2"));
+                int r = mm.get("round") instanceof Number ? ((Number) mm.get("round")).intValue() : 0;
+                int mi = mm.get("matchIndex") instanceof Number ? ((Number) mm.get("matchIndex")).intValue() : 0;
+                TournamentMatch m = new TournamentMatch(p1, p2, r, mi);
+                UUID winner = parseUuid(mm.get("winner"));
+                boolean played = Boolean.TRUE.equals(mm.get("played"));
+                if (played) {
+                    m.setWinner(winner);
+                }
+                round.add(m);
+            }
+            bracket.add(round);
+        }
+    }
+
+    private static UUID parseUuid(Object o) {
+        if (o == null) return null;
+        try {
+            return UUID.fromString(o.toString());
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Restore the bracket from already-decoded match objects (MySQL compact codec path).
+     */
+    public void loadBracketMatches(List<List<TournamentMatch>> data) {
+        bracket.clear();
+        if (data == null) return;
+        for (List<TournamentMatch> round : data) {
+            if (round == null) continue;
+            bracket.add(new ArrayList<>(round));
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -379,6 +477,16 @@ public class Tournament {
         }
         if (map.containsKey("matchTimeout")) {
             t.matchTimeout = (int) map.get("matchTimeout");
+        }
+        if (map.containsKey("currentRound")) {
+            Object cr = map.get("currentRound");
+            if (cr instanceof Number) t.currentRound = ((Number) cr).intValue();
+        }
+        if (map.containsKey("bracket")) {
+            Object rawBracket = map.get("bracket");
+            if (rawBracket instanceof List) {
+                t.loadBracket((List<?>) rawBracket);
+            }
         }
         if (map.containsKey("players")) {
             for (String s : (List<String>) map.get("players")) {
