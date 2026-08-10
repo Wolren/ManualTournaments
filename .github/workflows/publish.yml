@@ -1,0 +1,81 @@
+name: Publish
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g., v1.5.1)'
+        required: true
+
+env:
+  MAVEN_OPTS: -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5.4.0
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build shaded jar
+        run: mvn -B package --file pom.xml
+
+      - name: Extract version
+        id: version
+        run: |
+          VERSION=$(grep -m1 '<version>' pom.xml | sed -E 's/.*<version>([^<]+)<\/version>.*/\1/')
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "Version: $VERSION"
+
+      - name: Check if version exists on Modrinth
+        id: check_modrinth
+        run: |
+          VERSION=${{ steps.version.outputs.version }}
+          EXISTS=$(curl -s "https://api.modrinth.com/v2/project/${{ vars.MODRINTH_PROJECT_ID }}/version" \
+            | python3 -c "import json,sys; vs=json.load(sys.stdin); print(any(v['version_number']=='$VERSION' for v in vs))" 2>/dev/null || echo "False")
+          if [ "$EXISTS" = "True" ]; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+            echo "Version $VERSION already exists on Modrinth, skipping"
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Publish to CurseForge + Modrinth
+        uses: Kira-NT/mc-publish@v3
+        with:
+          modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-version: ${{ steps.version.outputs.version }}
+          modrinth-featured: false
+
+          curseforge-id: 1592467
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          curseforge-version: ${{ steps.version.outputs.version }}
+
+          files: target/*.jar
+          game-versions: |
+            ${{ vars.GAME_VERSIONS }}
+          loaders: |
+            bukkit
+            spigot
+            paper
+          version-type: release
+          changelog-file: CHANGELOG.md
+          fail-mode: warn
+          dry-run: ${{ steps.check_modrinth.outputs.exists == 'true' }}
+
+      - name: Upload shaded jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: ManualTournaments-${{ steps.version.outputs.version }}
+          path: target/*.jar
+          retention-days: 90
