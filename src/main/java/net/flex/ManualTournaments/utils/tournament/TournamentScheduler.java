@@ -172,52 +172,15 @@ public class TournamentScheduler {
     }
 
     private static boolean shouldFire(String scheduleStr, String key) {
-        // Parse schedule format: "minute hour * * dayOfWeek" or ISO time "HH:mm"
-        try {
-            if (scheduleStr.contains(":")) {
-                // Simple time format "HH:mm" — runs once per day at that time
-                String[] parts = scheduleStr.split(":");
-                int hour = Integer.parseInt(parts[0]);
-                int minute = Integer.parseInt(parts[1]);
+        ZonedDateTime now = ZonedDateTime.now();
+        if (!ScheduleMatcher.matches(scheduleStr, now)) return false;
 
-                ZonedDateTime now = ZonedDateTime.now();
-                if (now.getHour() != hour || now.getMinute() != minute) return false;
-
-                // Only fire once per hour bucket
-                long bucket = now.toEpochSecond() / 3600;
-                Long lastBucket = lastStartTimes.get(key);
-                if (lastBucket != null && lastBucket == bucket) return false;
-                lastStartTimes.put(key, bucket);
-                return true;
-            }
-
-            // Cron-like format: "minute hour * * dayOfWeek" (day-of-week 0-6, 0 = Sunday)
-            String[] parts = scheduleStr.trim().split("\\s+");
-            if (parts.length == 5) {
-                ZonedDateTime now = ZonedDateTime.now();
-                int minute = now.getMinute();
-                int hour = now.getHour();
-                int dow = now.getDayOfWeek().getValue() % 7; // Monday=0 .. Sunday=6
-
-                boolean minuteMatch = parts[0].equals("*") || Integer.parseInt(parts[0]) == minute;
-                boolean hourMatch = parts[1].equals("*") || Integer.parseInt(parts[1]) == hour;
-                // parts[2] = day-of-month, parts[3] = month — only "*" supported here
-                boolean domMatch = parts[2].equals("*");
-                boolean monthMatch = parts[3].equals("*");
-                boolean dowMatch = parts[4].equals("*") || Integer.parseInt(parts[4]) == dow;
-
-                if (!minuteMatch || !hourMatch || !domMatch || !monthMatch || !dowMatch) return false;
-
-                // Only fire once per hour bucket
-                long bucket = now.toEpochSecond() / 3600;
-                Long lastBucket = lastStartTimes.get(key);
-                if (lastBucket != null && lastBucket == bucket) return false;
-                lastStartTimes.put(key, bucket);
-                return true;
-            }
-        } catch (NumberFormatException ignored) {}
-
-        return false;
+        // Only fire once per hour bucket
+        long bucket = now.toEpochSecond() / 3600;
+        Long lastBucket = lastStartTimes.get(key);
+        if (lastBucket != null && lastBucket == bucket) return false;
+        lastStartTimes.put(key, bucket);
+        return true;
     }
 
     private static void attemptAutoStart(Tournament t, String name) {

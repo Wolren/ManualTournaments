@@ -1,5 +1,6 @@
 package net.flex.ManualTournaments.buttons.kitButtons;
 
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.buttons.Button;
 import net.flex.ManualTournaments.buttons.ButtonBuilder;
 import net.flex.ManualTournaments.factories.KitFactory;
@@ -7,7 +8,6 @@ import net.flex.ManualTournaments.utils.gui.item.ItemBuilder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
-import static net.flex.ManualTournaments.Main.kitNames;
 import static net.flex.ManualTournaments.guis.KitGUI.kitGUI;
 import static net.flex.ManualTournaments.utils.SharedComponents.config;
 
@@ -24,7 +24,7 @@ public class RemoveKitButton extends ButtonBuilder {
                 .build()).withListener(event -> {
             if (event.isLeftClick()) {
                 sender.closeInventory();
-                KitFactory.getCommand("REMOVE").execute(sender, name, kitNames.contains(name));
+                KitFactory.getCommand("REMOVE").execute(sender, name, DataStore.getInstance().hasKit(name));
                 kitGUI(sender);
             }
         });

@@ -2,6 +2,7 @@ package net.flex.ManualTournaments.commands;
 
 import lombok.SneakyThrows;
 import net.flex.ManualTournaments.Main;
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.factories.ArenaFactory;
 import net.flex.ManualTournaments.factories.ArenaShortFactory;
 import net.flex.ManualTournaments.guis.ArenaGUI;
@@ -30,7 +31,7 @@ public class Arena implements CommandExecutor, TabCompleter {
         } else if (args.length == 1) {
             ArenaShortFactory.getCommand(args[0].toUpperCase()).execute(player, args[0]);
         } else if (args.length == 2) {
-            ArenaFactory.getCommand(args[0].toUpperCase()).execute(player, args[1], Main.arenaNames.contains(args[1]));
+            ArenaFactory.getCommand(args[0].toUpperCase()).execute(player, args[1], DataStore.getInstance().hasArena(args[1]));
         } else send(player, "arena-usage");
         return true;
     }
@@ -43,7 +44,7 @@ public class Arena implements CommandExecutor, TabCompleter {
             if (args[0].equals("create")) list.add("(arena name)");
             else if (args[0].equals("remove") || args[0].equals("pos1") || args[0].equals("pos2") ||
                     args[0].equals("spectator") || args[0].equals("teleport") || args[0].equals("validate")) {
-                list.addAll(Main.arenaNames);
+                list.addAll(DataStore.getInstance().getArenaNames());
             }
             return list;
         } else return Collections.emptyList();

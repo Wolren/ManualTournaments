@@ -1,5 +1,6 @@
 package net.flex.ManualTournaments.buttons.arenaButtons;
 
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.buttons.Button;
 import net.flex.ManualTournaments.buttons.ButtonBuilder;
 import net.flex.ManualTournaments.factories.ArenaFactory;
@@ -10,7 +11,6 @@ import net.flex.ManualTournaments.utils.gui.menu.Menu;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
-import static net.flex.ManualTournaments.Main.arenaNames;
 import static net.flex.ManualTournaments.utils.SharedComponents.config;
 
 public class SpectatorArenaButton extends ButtonBuilder {
@@ -24,7 +24,7 @@ public class SpectatorArenaButton extends ButtonBuilder {
                 .name(config.getString("gui-arena-settings-spectator-name"))
                 .lore(new ArenaGUI().getLore("Arenas." + name + ".spectator."))
                 .build()).withListener(event1 -> {
-            ArenaFactory.getCommand("SPECTATOR").execute(sender, name, arenaNames.contains(name));
+            ArenaFactory.getCommand("SPECTATOR").execute(sender, name, DataStore.getInstance().hasArena(name));
             sender.openInventory(ArenaGUI.arenaMenu.getInventory());
             ArenaSettingsGUI.arenaSettingsGUI(sender, name);
         });

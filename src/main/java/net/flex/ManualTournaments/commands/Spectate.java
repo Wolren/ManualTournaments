@@ -2,6 +2,7 @@ package net.flex.ManualTournaments.commands;
 
 import lombok.SneakyThrows;
 import net.flex.ManualTournaments.Main;
+import net.flex.ManualTournaments.utils.DataStore;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.GameMode;
@@ -45,7 +46,7 @@ public final class Spectate implements TabCompleter, CommandExecutor {
         } else if (args.length == 1) {
             if (args[0].equalsIgnoreCase("stop")) {
                 stopSpectator(player);
-            } else if (arenaNames.contains(args[0])) {
+            } else if (DataStore.getInstance().hasArena(args[0])) {
                 setTemporarySpecator(player, args[0]);
             } else send(player, "not-allowed");
         } else send(player, "spectator-usage");
@@ -55,11 +56,9 @@ public final class Spectate implements TabCompleter, CommandExecutor {
     private void setTemporarySpecator(Player player, String arenaName) {
         String path = "Arenas." + arenaName + ".spectator.";
         if (Main.getArenaConfig().isSet(path)) {
-            if (Main.version >= 14) {
-                getSpectatorsBoard().setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.NEVER);
-                getSpectatorsBoard().setAllowFriendlyFire(false);
-                player.setCollidable(false);
-            } else collidableReflection(player, false);
+            getSpectatorsBoard().setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.NEVER);
+            getSpectatorsBoard().setAllowFriendlyFire(false);
+            player.setCollidable(false);
 
             player.setGameMode(GameMode.ADVENTURE);
             player.setFoodLevel(20);
@@ -86,13 +85,11 @@ public final class Spectate implements TabCompleter, CommandExecutor {
     }
 
     private void setSpectator(Player player) {
-        if (Main.arenaNames.contains(config.getString("current-arena"))) {
+        if (DataStore.getInstance().hasArena(config.getString("current-arena"))) {
             String path = "Arenas." + config.getString("current-arena") + ".spectator.";
             if (Main.getArenaConfig().isSet(path)) {
-                if (Main.version >= 14) {
-                    getSpectatorsBoard().setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.NEVER);
-                    player.setCollidable(false);
-                } else collidableReflection(player, false);
+                getSpectatorsBoard().setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.NEVER);
+                player.setCollidable(false);
 
                 player.setGameMode(GameMode.ADVENTURE);
                 player.setFoodLevel(20);
@@ -136,7 +133,6 @@ public final class Spectate implements TabCompleter, CommandExecutor {
 
     public static void stopSpectator(Player player) {
         player.setGameMode(Bukkit.getServer().getDefaultGameMode());
-        if (Main.version <= 13) collidableReflection(player, true);
         player.setAllowFlight(false);
         player.setFlying(false);
         player.getInventory().clear();
@@ -152,18 +148,17 @@ public final class Spectate implements TabCompleter, CommandExecutor {
         Bukkit.getServer().getOnlinePlayers().forEach(other -> other.showPlayer(player));
         send(player, "spectator-stopped-spectating");
         getSpectatorsBoard().removeEntry(player.getName());
-        if (Main.version >= 14) player.setCollidable(true);
+        player.setCollidable(true);
         spectators.remove(player.getUniqueId());
     }
 
     public static void stopWithoutKill(Player player) {
-        if (Main.version <= 13) collidableReflection(player, true);
         player.setAllowFlight(false);
         player.setFlying(false);
         player.getInventory().clear();
         Bukkit.getServer().getOnlinePlayers().forEach(other -> other.showPlayer(player));
         getSpectatorsBoard().removeEntry(player.getName());
-        if (Main.version >= 14) player.setCollidable(true);
+        player.setCollidable(true);
         spectators.remove(player.getUniqueId());
     }
 
@@ -171,7 +166,7 @@ public final class Spectate implements TabCompleter, CommandExecutor {
     @Override
     public List<String> onTabComplete(@NotNull CommandSender commandSender, @NotNull Command command, @NotNull String string, @NotNull String[] args) {
         if (args.length == 1) {
-            List<String> list = new ArrayList<>(arenaNames);
+            List<String> list = new ArrayList<>(DataStore.getInstance().getArenaNames());
             list.add("stop");
             return list;
         }

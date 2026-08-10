@@ -2,6 +2,7 @@ package net.flex.ManualTournaments.commands.fightCommands;
 
 import lombok.SneakyThrows;
 import net.flex.ManualTournaments.Main;
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.commands.Spectate;
 import net.flex.ManualTournaments.commands.kitCommands.GiveKit;
 import net.flex.ManualTournaments.factories.FightFactory;
@@ -10,7 +11,7 @@ import net.flex.ManualTournaments.listeners.TeamFightListener;
 import net.flex.ManualTournaments.listeners.TemporaryListener;
 import net.flex.ManualTournaments.utils.FightContext;
 import net.flex.ManualTournaments.utils.SharedComponents;
-import net.flex.ManualTournaments.utils.SqlMethods;
+import net.flex.ManualTournaments.utils.tournament.TournamentDatabase;
 import org.bukkit.*;
 import org.bukkit.configuration.file.FileConfiguration;
 
@@ -56,7 +57,9 @@ public class TeamArenaFight implements FightType {
             fighters.forEach(fighter -> setupFighter(fighter, fighters, arenaName, teams));
             if (config.getBoolean("count-fights")) countFights();
             if (config.getBoolean("create-fights-folder")) setFightsFolder(arenaName);
-            if (config.getBoolean("mysql-enabled")) SqlMethods.sqlFights(context.teamList("1"), context.teamList("2"), context.duration, arenaName, config.getString("current-kit"));
+            if (config.getBoolean("mysql-enabled")) context.fightRecordId = TournamentDatabase.getInstance()
+                    .recordFight(context.teamList("1"), context.teamList("2"), context.duration,
+                            arenaName, config.getString("current-kit"));
             if (config.getBoolean("freeze-on-start")) countdownBeforeFight(fighters);
             else if (config.getBoolean("fight-good-luck-enabled")) {
                 Bukkit.broadcastMessage(message("fight-good-luck"));
@@ -88,7 +91,7 @@ public class TeamArenaFight implements FightType {
     private void setBoard(Team team) {
         if (team.getName().equals("1")) team.setPrefix(message("team1-prefix"));
         else if (team.getName().equals("2")) team.setPrefix(message("team2-prefix"));
-        if (Main.version >= 14) team.setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.NEVER);
+        team.setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.NEVER);
         if (!config.getBoolean("friendly-fire")) team.setAllowFriendlyFire(false);
         else if (config.getBoolean("friendly-fire")) team.setAllowFriendlyFire(true);
     }
@@ -99,7 +102,6 @@ public class TeamArenaFight implements FightType {
         context.cancelled.set(true);
         Bukkit.getServer().getOnlinePlayers().stream().filter(online -> context.playerIsInTeam(online.getUniqueId())).forEach(online -> {
             online.setWalkSpeed(0.2F);
-            if (version <= 13) collidableReflection(online, true);
             if (config.getBoolean("kill-on-fight-end")) online.setHealth(0);
             else if (!config.getBoolean("kill-on-fight-end")) {
                 String path = "fight-end-spawn.";
@@ -131,7 +133,7 @@ public class TeamArenaFight implements FightType {
 
     @Override
     public boolean canStartFight(String type, Player sender) {
-        if (Main.kitNames.contains(config.getString("current-kit"))) {
+        if (DataStore.getInstance().hasKit(config.getString("current-kit"))) {
             if (type.equalsIgnoreCase("team_arena")) {
                 return true;
             }
@@ -226,18 +228,10 @@ public class TeamArenaFight implements FightType {
     }
 
     static void playSound(Player fighter, int countdownTime) {
-        if (Main.version >= 18) {
-            fighter.playSound(fighter.getEyeLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0F, 1.0F);
-        } else {
-            fighter.playNote(fighter.getEyeLocation(), Instrument.PIANO, Note.sharp(0, Note.Tone.G));
-        }
+        fighter.playSound(fighter.getEyeLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0F, 1.0F);
     }
 
     static void playNote(Player fighter) {
-        if (Main.version >= 18) {
-            fighter.playSound(fighter.getEyeLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
-        } else {
-            fighter.playNote(fighter.getEyeLocation(), Instrument.PIANO, Note.flat(1, Note.Tone.B));
-        }
+        fighter.playSound(fighter.getEyeLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
     }
 }

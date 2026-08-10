@@ -131,6 +131,17 @@ public class TournamentDatabase {
                     "  losses INT NOT NULL DEFAULT 0" +
                     ")"
                 );
+                // Fight history table (team fight stats; used by TeamFightListener)
+                stmt.execute(
+                    "CREATE TABLE IF NOT EXISTS Fights (" +
+                    "  id INT AUTO_INCREMENT," +
+                    "  team1 VARCHAR(1000), team2 VARCHAR(1000)," +
+                    "  damageTeam1 DOUBLE, damageTeam2 DOUBLE," +
+                    "  regeneratedTeam1 DOUBLE, regeneratedTeam2 DOUBLE," +
+                    "  arena VARCHAR(50), kit VARCHAR(50)," +
+                    "  duration INT," +
+                    "  winners VARCHAR(1000), PRIMARY KEY(id))"
+                );
             }
 
             available = true;
@@ -439,6 +450,98 @@ public class TournamentDatabase {
                     "[TournamentDB] Failed to load stats for " + player, e);
         }
         return new int[]{0, 0, 0};
+    }
+
+    /**
+     * Record a fight in the Fights table. Returns the generated row id so
+     * later updates target THIS fight (the old SqlMethods used MAX(id),
+     * which races when two fights are live concurrently). Returns -1 when
+     * MySQL is unavailable.
+     */
+    public long recordFight(String team1Str, String team2Str, int duration, String arena, String kit) {
+        if (!isAvailable()) return -1;
+        String sql = "INSERT INTO Fights(" +
+                "team1, team2, damageTeam1, damageTeam2," +
+                " regeneratedTeam1, regeneratedTeam2," +
+                " arena, kit, duration, winners)" +
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, team1Str);
+            ps.setString(2, team2Str);
+            ps.setDouble(3, 0);
+            ps.setDouble(4, 0);
+            ps.setDouble(5, 0);
+            ps.setDouble(6, 0);
+            ps.setString(7, arena);
+            ps.setString(8, kit);
+            ps.setInt(9, duration);
+            ps.setString(10, "");
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) return keys.getLong(1);
+            }
+        } catch (SQLException e) {
+            Main.getPlugin().getLogger().log(Level.WARNING,
+                    "[TournamentDB] Could not record fight", e);
+        }
+        return -1;
+    }
+
+    /**
+     * Update the duration of a recorded fight row.
+     */
+    public void updateFightDuration(long fightId, int newDuration) {
+        if (!isAvailable() || fightId < 0) return;
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(
+                     "UPDATE Fights SET duration = ? WHERE id = ?")) {
+            ps.setInt(1, newDuration);
+            ps.setLong(2, fightId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            Main.getPlugin().getLogger().log(Level.WARNING,
+                    "[TournamentDB] Could not update fight duration", e);
+        }
+    }
+
+    /**
+     * Update the damage and regenerated-health totals of a recorded fight row.
+     */
+    public void updateFightTotals(long fightId, double damageTeam1, double damageTeam2,
+                                  double regeneratedTeam1, double regeneratedTeam2) {
+        if (!isAvailable() || fightId < 0) return;
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(
+                     "UPDATE Fights SET damageTeam1 = ?, damageTeam2 = ?, " +
+                     "regeneratedTeam1 = ?, regeneratedTeam2 = ? WHERE id = ?")) {
+            ps.setDouble(1, damageTeam1);
+            ps.setDouble(2, damageTeam2);
+            ps.setDouble(3, regeneratedTeam1);
+            ps.setDouble(4, regeneratedTeam2);
+            ps.setLong(5, fightId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            Main.getPlugin().getLogger().log(Level.WARNING,
+                    "[TournamentDB] Could not update fight totals", e);
+        }
+    }
+
+    /**
+     * Update the winners column of a recorded fight row.
+     */
+    public void updateFightWinners(long fightId, String winners) {
+        if (!isAvailable() || fightId < 0) return;
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(
+                     "UPDATE Fights SET winners = ? WHERE id = ?")) {
+            ps.setString(1, winners);
+            ps.setLong(2, fightId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            Main.getPlugin().getLogger().log(Level.WARNING,
+                    "[TournamentDB] Could not update fight winners", e);
+        }
     }
 
     private Connection getConnection() throws SQLException {

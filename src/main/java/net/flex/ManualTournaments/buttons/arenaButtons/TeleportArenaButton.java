@@ -1,5 +1,6 @@
 package net.flex.ManualTournaments.buttons.arenaButtons;
 
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.buttons.Button;
 import net.flex.ManualTournaments.buttons.ButtonBuilder;
 import net.flex.ManualTournaments.factories.ArenaFactory;
@@ -7,7 +8,6 @@ import net.flex.ManualTournaments.utils.gui.item.ItemBuilder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
-import static net.flex.ManualTournaments.Main.arenaNames;
 import static net.flex.ManualTournaments.utils.SharedComponents.config;
 
 public class TeleportArenaButton extends ButtonBuilder {
@@ -23,7 +23,7 @@ public class TeleportArenaButton extends ButtonBuilder {
                 .build()).withListener(event -> {
             if (event.isLeftClick()) {
                 sender.closeInventory();
-                ArenaFactory.getCommand("TELEPORT").execute(sender, name, arenaNames.contains(name));
+                ArenaFactory.getCommand("TELEPORT").execute(sender, name, DataStore.getInstance().hasArena(name));
             }
         });
     }

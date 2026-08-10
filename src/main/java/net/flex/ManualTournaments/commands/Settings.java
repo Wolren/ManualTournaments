@@ -2,6 +2,7 @@ package net.flex.ManualTournaments.commands;
 
 import lombok.SneakyThrows;
 import net.flex.ManualTournaments.Main;
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.factories.SettingsFactory;
 import net.flex.ManualTournaments.factories.SettingsShortFactory;
 import net.flex.ManualTournaments.guis.SettingsGUI;
@@ -51,9 +52,9 @@ public class Settings implements TabCompleter, CommandExecutor {
                 case "kill_on_fight_end":
                     return Arrays.asList("true", "false");
                 case "current_arena":
-                    return new ArrayList<>(Main.arenaNames);
+                    return new ArrayList<>(DataStore.getInstance().getArenaNames());
                 case "current_kit":
-                    return new ArrayList<>(Main.kitNames);
+                    return new ArrayList<>(DataStore.getInstance().getKitNames());
             }
         }
         return Collections.emptyList();

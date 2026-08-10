@@ -2,6 +2,7 @@ package net.flex.ManualTournaments.commands.settingsCommand;
 
 import lombok.SneakyThrows;
 import net.flex.ManualTournaments.Main;
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.interfaces.SettingsCommand;
 import org.bukkit.entity.Player;
 
@@ -13,7 +14,7 @@ public class CreatePreset implements SettingsCommand {
     @SneakyThrows
     @Override
     public void execute(Player player, String context, String presetName) {
-        if (!Main.presetNames.contains(presetName) && !presetName.equals("default")) {
+        if (!DataStore.getInstance().hasPreset(presetName) && !presetName.equals("default")) {
             getPresetConfig().set("Presets." + presetName, "");
             String path = "Presets." + presetName + ".";
             getPresetConfig().set(path + "break-blocks", config.get("break-blocks"));
@@ -26,7 +27,7 @@ public class CreatePreset implements SettingsCommand {
             getPresetConfig().set(path + "current-arena", config.get("current-arena"));
             getPresetConfig().set(path + "current-kit", config.get("current-kit"));
             getPresetConfig().save(getPresetConfigFile());
-            presetNames.add(presetName);
+            DataStore.getInstance().addPreset(presetName);
             send(player, "preset-create");
         }
     }

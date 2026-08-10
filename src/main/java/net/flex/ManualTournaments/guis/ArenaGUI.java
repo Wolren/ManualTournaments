@@ -1,5 +1,6 @@
 package net.flex.ManualTournaments.guis;
 
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.buttons.Button;
 import net.flex.ManualTournaments.buttons.ButtonDirector;
 import net.flex.ManualTournaments.buttons.arenaButtons.ArenaButton;
@@ -26,8 +27,8 @@ public class ArenaGUI {
             else return gui.getDefaultToolbarBuilder().buildToolbarButton(slot, page, type, menu);
         });
         arenaMenu.clearAllButStickiedSlots();
-        IntStream.range(0, arenaNames.size()).forEach(i -> {
-            String arenaName = new ArrayList<>(arenaNames).get(i);
+        IntStream.range(0, DataStore.getInstance().getArenaNames().size()).forEach(i -> {
+            String arenaName = new ArrayList<>(DataStore.getInstance().getArenaNames()).get(i);
             Button button = new ArenaButton(sender, arenaName).buildButton();
             arenaMenu.setButton(i, button);
             arenaMenuButtons.put(arenaName, button);

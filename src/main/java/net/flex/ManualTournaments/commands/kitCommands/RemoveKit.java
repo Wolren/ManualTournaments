@@ -2,6 +2,7 @@ package net.flex.ManualTournaments.commands.kitCommands;
 
 import lombok.SneakyThrows;
 import net.flex.ManualTournaments.Main;
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.interfaces.KitCommand;
 import org.bukkit.entity.Player;
 
@@ -23,7 +24,7 @@ public final class RemoveKit implements KitCommand {
             }
             getKitConfig().set("Kits." + kitName, null);
             getKitConfig().save(getKitConfigFile());
-            Main.kitNames.remove(kitName);
+            DataStore.getInstance().removeKit(kitName);
             send(player, "kit-removed");
         } else send(player, "kit-not-exists");
     }

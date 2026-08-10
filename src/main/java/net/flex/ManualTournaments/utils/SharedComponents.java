@@ -18,8 +18,6 @@ import org.bukkit.potion.PotionEffect;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.*;
 
 import static net.flex.ManualTournaments.Main.*;
@@ -65,18 +63,6 @@ public class SharedComponents {
         getArenaConfig().save(getArenaConfigFile());
     }
 
-    public static void collidableReflection(Player fighter, boolean value) {
-        try {
-            Class<?> spigotEntityClass = Class.forName("org.bukkit.entity.Player$Spigot");
-            Method setCollidesWithEntities = spigotEntityClass.getMethod("setCollidesWithEntities", boolean.class);
-            setCollidesWithEntities.invoke(fighter.spigot(), value);
-        } catch (ClassNotFoundException e) {
-            fighter.setCollidable(value);
-        } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
     public static Location location(String path, FileConfiguration cfg) {
         World world = Bukkit.getWorld(Objects.requireNonNull(cfg.get(path + "world")).toString());
         double x = cfg.getDouble(path + "x");
@@ -93,7 +79,7 @@ public class SharedComponents {
         player.setFoodLevel(20);
         player.setSaturation(0);
         player.setFireTicks(0);
-        if (Main.version >= 22) player.setAbsorptionAmount(0);
+        player.setAbsorptionAmount(0);
         for (PotionEffect effect : player.getActivePotionEffects()) player.removePotionEffect(effect.getType());
     }
 

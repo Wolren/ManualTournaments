@@ -1,6 +1,7 @@
 package net.flex.ManualTournaments.buttons.kitButtons;
 
 import net.flex.ManualTournaments.Main;
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.buttons.Button;
 import net.flex.ManualTournaments.buttons.ButtonBuilder;
 import net.flex.ManualTournaments.factories.KitFactory;
@@ -22,7 +23,7 @@ public class GiveKitButton extends ButtonBuilder {
                 .lore(config.getString("gui-kit-settings-give-lore"))
                 .build()).withListener(event -> {
             if (event.isLeftClick()) {
-                KitFactory.getCommand("GIVE").execute(sender, name, Main.kitNames.contains(name));
+                KitFactory.getCommand("GIVE").execute(sender, name, DataStore.getInstance().hasKit(name));
             }
         });
     }

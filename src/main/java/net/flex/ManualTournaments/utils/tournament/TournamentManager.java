@@ -1,6 +1,7 @@
 package net.flex.ManualTournaments.utils.tournament;
 
 import net.flex.ManualTournaments.Main;
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.utils.tournament.events.*;
 import net.flex.ManualTournaments.utils.tournament.stats.TournamentStats;
 import org.bukkit.Bukkit;
@@ -558,7 +559,7 @@ public class TournamentManager {
 
     private void teleportSpectators(Tournament tournament) {
         String arenaName = tournament.getArenaName();
-        if (arenaName == null || !Main.arenaNames.contains(arenaName)) return;
+        if (arenaName == null || !DataStore.getInstance().hasArena(arenaName)) return;
         String path = "Arenas." + arenaName + ".spectator.";
         if (!Main.getArenaConfig().isSet(path)) return;
 

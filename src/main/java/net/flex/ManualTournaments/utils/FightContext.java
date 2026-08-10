@@ -24,6 +24,8 @@ public class FightContext {
     public int duration;
     public boolean stopper;
     public Runnable onFightEnd;
+    /** MySQL row id of this fight's record in the Fights table, -1 when not recorded. */
+    public long fightRecordId = -1;
 
     public FightContext(Map<Team, Set<UUID>> teams, Scoreboard board) {
         this.teams = teams;

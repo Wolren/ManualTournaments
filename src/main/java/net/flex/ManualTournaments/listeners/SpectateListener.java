@@ -103,13 +103,12 @@ public class SpectateListener implements Listener {
         if (spectators.contains(player.getUniqueId())) {
             event.setDeathMessage(null);
             player.setGameMode(Bukkit.getServer().getDefaultGameMode());
-            if (Main.version <= 13) collidableReflection(player, true);
             player.setAllowFlight(false);
             player.setFlying(false);
             player.getInventory().clear();
             Bukkit.getServer().getOnlinePlayers().forEach(other -> other.showPlayer(player));
             Spectate.getSpectatorsBoard().removeEntry(player.getName());
-            if (Main.version >= 14) player.setCollidable(true);
+            player.setCollidable(true);
             spectators.remove(player.getUniqueId());
         }
     }

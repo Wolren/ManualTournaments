@@ -1,5 +1,6 @@
 package net.flex.ManualTournaments.guis;
 
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.buttons.Button;
 import net.flex.ManualTournaments.buttons.ButtonDirector;
 import net.flex.ManualTournaments.buttons.settingsButtons.CreatePresetButton;
@@ -12,7 +13,6 @@ import java.util.*;
 import java.util.stream.IntStream;
 
 import static net.flex.ManualTournaments.Main.gui;
-import static net.flex.ManualTournaments.Main.presetNames;
 import static net.flex.ManualTournaments.utils.SharedComponents.config;
 
 public class SettingsGUI {
@@ -29,8 +29,8 @@ public class SettingsGUI {
         Button defaultButton = new PresetButton(sender, "default").buildButton();
         settingsMenu.setButton(0, defaultButton);
         settingsMenuButtons.put("default", defaultButton);
-        IntStream.range(1, presetNames.size()).forEach(i -> {
-            String presetName = new ArrayList<>(presetNames).get(i);
+        IntStream.range(1, DataStore.getInstance().getPresetNames().size()).forEach(i -> {
+            String presetName = new ArrayList<>(DataStore.getInstance().getPresetNames()).get(i);
             Button button = new PresetButton(sender, presetName).buildButton();
             settingsMenu.setButton(i, button);
             settingsMenuButtons.put(presetName, button);

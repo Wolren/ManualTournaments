@@ -23,7 +23,6 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static net.flex.ManualTournaments.Main.getKitConfig;
-import static net.flex.ManualTournaments.Main.version;
 import static net.flex.ManualTournaments.utils.SharedComponents.*;
 
 public final class GiveKit implements KitCommand {
@@ -42,7 +41,7 @@ public final class GiveKit implements KitCommand {
         player.setFoodLevel(20);
         player.setSaturation(0);
         player.setFireTicks(0);
-        if (Main.version >= 22) player.setAbsorptionAmount(0);
+        player.setAbsorptionAmount(0);
         player.getActivePotionEffects().stream().map(PotionEffect::getType).forEach(player::removePotionEffect);
         ConfigurationSection itemsSection = getKitConfig().getConfigurationSection(path);
         ConfigurationSection armorSection = getKitConfig().getConfigurationSection(path + "armor");
@@ -55,7 +54,7 @@ public final class GiveKit implements KitCommand {
         }
 
         setArmor(player, path, armorSection);
-        if (Main.version >= 15) setOffhand(player, path, offhandSection);
+        setOffhand(player, path, offhandSection);
         setPlayerEffects(player, path, effectsSection);
     }
 
@@ -91,7 +90,7 @@ public final class GiveKit implements KitCommand {
         String firstKey = Objects.requireNonNull(offhandSection).getKeys(false).iterator().next();
         String slotPath = path + "offhand." + firstKey + ".";
         ItemStack is = setItemMeta(player, slotPath);
-        if (Main.version >= 14) player.getInventory().setItemInOffHand(is);
+        player.getInventory().setItemInOffHand(is);
     }
 
     private static void setPlayerEffects(Player p, String path, ConfigurationSection effectSection) {
@@ -106,11 +105,7 @@ public final class GiveKit implements KitCommand {
             boolean icon = getKitConfig().getBoolean(effectPath + "icon");
             if (type != null) {
                 PotionEffect effect;
-                if (Main.version < 18) {
-                    effect = new PotionEffect(type, duration, amplifier, ambient, particles);
-                } else {
-                    effect = new PotionEffect(type, duration, amplifier, ambient, particles, icon);
-                }
+                effect = new PotionEffect(type, duration, amplifier, ambient, particles, icon);
                 p.addPotionEffect(effect);
             }
         }
@@ -122,9 +117,6 @@ public final class GiveKit implements KitCommand {
         ItemStack is = new ItemStack(Objects.requireNonNull(Material.matchMaterial(Objects.requireNonNull(type))), amount);
 
         int durability = getKitConfig().getInt(slotPath + "durability");
-        if (Main.version <= 18 && durability != 0) {
-            is.setDurability((short) durability);
-        }
 
         ItemMeta im = is.getItemMeta();
         if (im == null) return null;
@@ -148,12 +140,12 @@ public final class GiveKit implements KitCommand {
         }
 
         int modelData = getKitConfig().getInt(slotPath + "modelData");
-        if (Main.version >= 21 && modelData != 0) {
+        if (modelData != 0) {
             im.setCustomModelData(modelData);
         }
 
         boolean unbreakable = getKitConfig().getBoolean(slotPath + "unbreakable");
-        if (Main.version >= 14 && unbreakable) {
+        if (unbreakable) {
             im.setUnbreakable(true);
         }
 
@@ -162,12 +154,8 @@ public final class GiveKit implements KitCommand {
             for (String enchant : enchants) {
                 String[] stringEnchants = enchant.split(" = ");
                 Enchantment enchantment;
-                if (Main.version >= 18) {
-                    NamespacedKey enchantmentKey = fromString(stringEnchants[0]);
-                    enchantment = Enchantment.getByKey(enchantmentKey);
-                } else {
-                    enchantment = Enchantment.getByName(stringEnchants[0]);
-                }
+                NamespacedKey enchantmentKey = fromString(stringEnchants[0]);
+                enchantment = Enchantment.getByKey(enchantmentKey);
                 if (enchantment != null) {
                     im.addEnchant(enchantment, Integer.parseInt(stringEnchants[1]), true);
                 }
@@ -175,7 +163,7 @@ public final class GiveKit implements KitCommand {
         }
 
         String axolotl = getKitConfig().getString(slotPath + "variant");
-        if (Main.version >= 26 && im instanceof AxolotlBucketMeta) {
+        if (im instanceof AxolotlBucketMeta) {
             AxolotlBucketMeta axolotlMeta = (AxolotlBucketMeta) im;
             Axolotl.Variant variant = Axolotl.Variant.valueOf(axolotl);
             axolotlMeta.setVariant(variant);
@@ -192,7 +180,7 @@ public final class GiveKit implements KitCommand {
             });
         }
 
-        if (Main.version >= 17 && im instanceof BlockStateMeta) {
+        if (im instanceof BlockStateMeta) {
             BlockStateMeta blockStateMeta = (BlockStateMeta) im;
             if (blockStateMeta.getBlockState() instanceof ShulkerBox) {
                 ShulkerBox shulkerBox = (ShulkerBox) blockStateMeta.getBlockState();
@@ -211,7 +199,7 @@ public final class GiveKit implements KitCommand {
                 bookMeta.setAuthor(author);
             }
             String generation = getKitConfig().getString(bookPath + "generation");
-            if (Main.version >= 16 && generation != null) {
+            if (generation != null) {
                 bookMeta.setGeneration(BookMeta.Generation.valueOf(generation));
             }
             String title = getKitConfig().getString(bookPath + "title");
@@ -222,7 +210,7 @@ public final class GiveKit implements KitCommand {
             bookMeta.setPages(pages);
         }
 
-        if (Main.version >= 23 && im instanceof CompassMeta) {
+        if (im instanceof CompassMeta) {
             CompassMeta compassMeta = (CompassMeta) im;
             String lodestonePath = slotPath + "lodestone.";
             Location lodestoneLocation = lodestoneLocation(lodestonePath + "location.");
@@ -233,7 +221,7 @@ public final class GiveKit implements KitCommand {
             }
         }
 
-        if (Main.version >= 19 && im instanceof CrossbowMeta) {
+        if (im instanceof CrossbowMeta) {
             CrossbowMeta crossbowMeta = (CrossbowMeta) im;
             ConfigurationSection crossbowSection = getKitConfig().getConfigurationSection(slotPath + "projectiles");
             Map<Integer, ItemStack> projectiles = setItems(player, slotPath + "projectiles.", crossbowSection);
@@ -242,7 +230,7 @@ public final class GiveKit implements KitCommand {
             }
         }
 
-        if (Main.version >= 19 && im instanceof Damageable) {
+        if (im instanceof Damageable) {
             Damageable damageable = (Damageable) im;
             int damage = getKitConfig().getInt(slotPath + "damage");
             damageable.setDamage(damage);
@@ -255,12 +243,8 @@ public final class GiveKit implements KitCommand {
             for (String enchant : storedEnchants) {
                 String[] stringEnchants = enchant.split(" = ");
                 Enchantment enchantment;
-                if (Main.version >= 19) {
-                    NamespacedKey enchantmentKey = fromString(stringEnchants[0]);
-                    enchantment = Enchantment.getByKey(enchantmentKey);
-                } else {
-                    enchantment = Enchantment.getByName(stringEnchants[0]);
-                }
+                NamespacedKey enchantmentKey = fromString(stringEnchants[0]);
+                enchantment = Enchantment.getByKey(enchantmentKey);
                 storageMeta.addStoredEnchant(Objects.requireNonNull(enchantment), Integer.parseInt(stringEnchants[1]), true);
             }
         }
@@ -293,7 +277,7 @@ public final class GiveKit implements KitCommand {
             }
         }
 
-        if (Main.version >= 18 && im instanceof KnowledgeBookMeta) {
+        if (im instanceof KnowledgeBookMeta) {
             KnowledgeBookMeta knowledgeBookMeta = (KnowledgeBookMeta) im;
             List<String> recipes = getKitConfig().getStringList(slotPath + "recipes");
             List<NamespacedKey> recipeKeyList = recipes.stream().map(SharedComponents::fromString).collect(Collectors.toList());
@@ -309,59 +293,40 @@ public final class GiveKit implements KitCommand {
         if (im instanceof MapMeta) {
             MapMeta mapMeta = (MapMeta) im;
             Color mapColor = Color.fromRGB(getKitConfig().getInt(slotPath + "map.color"));
-            if (Main.version >= 17 && getKitConfig().getString(slotPath + "map.color") != null) {
+            if (getKitConfig().getString(slotPath + "map.color") != null) {
                 mapMeta.setColor(mapColor);
             }
             boolean scaling = getKitConfig().getBoolean(slotPath + "map.scaling");
             mapMeta.setScaling(scaling);
-            if (Main.version >= 21) {
-                World world = Bukkit.getWorld(Objects.requireNonNull(getKitConfig().getString(slotPath + "map.view.world")));
-                MapView mapView = Bukkit.createMap(Objects.requireNonNull(world));
-                mapView.setWorld(world);
-                int id = getKitConfig().getInt(slotPath + "map.view.id");
-                mapMeta.setMapId(id);
-                MapView.Scale scale = MapView.Scale.valueOf(getKitConfig().getString(slotPath + "map.view.scale"));
-                mapView.setScale(scale);
-                int centerX = getKitConfig().getInt(slotPath + "map.view.centerX");
-                mapView.setCenterX(centerX);
-                int centerZ = getKitConfig().getInt(slotPath + "map.view.centerZ");
-                mapView.setCenterZ(centerZ);
-                boolean locked = getKitConfig().getBoolean(slotPath + "map.view.locked");
-                mapView.setLocked(locked);
-                boolean tracked = getKitConfig().getBoolean(slotPath + "map.view.tracking");
-                if (Main.version >= 22) {
-                    mapView.setTrackingPosition(tracked);
-                }
-                boolean unlimitedTracking = getKitConfig().getBoolean(slotPath + "map.view.unlimitedTracking");
-                mapView.setUnlimitedTracking(unlimitedTracking);
-                mapMeta.setMapView(mapView);
-            }
+            World world = Bukkit.getWorld(Objects.requireNonNull(getKitConfig().getString(slotPath + "map.view.world")));
+            MapView mapView = Bukkit.createMap(Objects.requireNonNull(world));
+            mapView.setWorld(world);
+            int id = getKitConfig().getInt(slotPath + "map.view.id");
+            mapMeta.setMapId(id);
+            MapView.Scale scale = MapView.Scale.valueOf(getKitConfig().getString(slotPath + "map.view.scale"));
+            mapView.setScale(scale);
+            int centerX = getKitConfig().getInt(slotPath + "map.view.centerX");
+            mapView.setCenterX(centerX);
+            int centerZ = getKitConfig().getInt(slotPath + "map.view.centerZ");
+            mapView.setCenterZ(centerZ);
+            boolean locked = getKitConfig().getBoolean(slotPath + "map.view.locked");
+            mapView.setLocked(locked);
+            boolean tracked = getKitConfig().getBoolean(slotPath + "map.view.tracking");
+            mapView.setTrackingPosition(tracked);
+            boolean unlimitedTracking = getKitConfig().getBoolean(slotPath + "map.view.unlimitedTracking");
+            mapView.setUnlimitedTracking(unlimitedTracking);
+            mapMeta.setMapView(mapView);
         }
 
         if (im instanceof PotionMeta) {
             PotionMeta potionMeta = (PotionMeta) im;
             PotionType potionType = PotionType.valueOf(getKitConfig().getString(slotPath + "potion.type"));
-            if (Main.version >= 14) {
-                boolean extended = getKitConfig().getBoolean(slotPath + "potion.extended");
-                boolean upgraded = getKitConfig().getBoolean(slotPath + "potion.upgraded");
-                potionMeta.setBasePotionData(new PotionData(potionType, extended, upgraded));
-                if (Main.version >= 17) {
-                    if (getKitConfig().getInt(slotPath + "potion.color") != 0) {
-                        Color color = Color.fromRGB(getKitConfig().getInt(slotPath + "potion.color"));
-                        potionMeta.setColor(color);
-                    }
-                }
-            } else {
-                int level = getKitConfig().getInt(slotPath + "potion.level");
-                boolean splash = getKitConfig().getBoolean(slotPath + "potion.splash");
-                boolean extended = getKitConfig().getBoolean(slotPath + "potion.extended");
-                try {
-                    Class<?> potionClass = Class.forName("org.bukkit.potion.Potion");
-                    Object potion = potionClass.getConstructor(String.class, int.class, boolean.class, boolean.class)
-                            .newInstance(potionType, level, splash, extended);
-                    Object tempStack = potionClass.getMethod("toItemStack", int.class).invoke(potion, amount);
-                    is.setItemMeta((ItemMeta) tempStack.getClass().getMethod("getItemMeta").invoke(tempStack));
-                } catch (ReflectiveOperationException ignored) { }
+            boolean extended = getKitConfig().getBoolean(slotPath + "potion.extended");
+            boolean upgraded = getKitConfig().getBoolean(slotPath + "potion.upgraded");
+            potionMeta.setBasePotionData(new PotionData(potionType, extended, upgraded));
+            if (getKitConfig().getInt(slotPath + "potion.color") != 0) {
+                Color color = Color.fromRGB(getKitConfig().getInt(slotPath + "potion.color"));
+                potionMeta.setColor(color);
             }
         }
 
@@ -374,19 +339,13 @@ public final class GiveKit implements KitCommand {
         if (im instanceof SkullMeta) {
             SkullMeta skullMeta = (SkullMeta) im;
             String uuidString = getKitConfig().getString(slotPath + "skull.owner");
-            if (Main.version <= 18) {
-                skullMeta.setOwner(uuidString);
-            } else {
-                UUID uuid = UUID.fromString(Objects.requireNonNull(uuidString));
-                skullMeta.setOwningPlayer(Bukkit.getOfflinePlayer(uuid));
-            }
-            if (version >= 32) {
-                NamespacedKey noteblockSound = fromString(Objects.requireNonNull(getKitConfig().getString(slotPath + "skull.sound")));
-                skullMeta.setNoteBlockSound(noteblockSound);
-            }
+            UUID uuid = UUID.fromString(Objects.requireNonNull(uuidString));
+            skullMeta.setOwningPlayer(Bukkit.getOfflinePlayer(uuid));
+            NamespacedKey noteblockSound = fromString(Objects.requireNonNull(getKitConfig().getString(slotPath + "skull.sound")));
+            skullMeta.setNoteBlockSound(noteblockSound);
         }
 
-        if (Main.version > 22 && im instanceof SuspiciousStewMeta) {
+        if (im instanceof SuspiciousStewMeta) {
             SuspiciousStewMeta stewMeta = (SuspiciousStewMeta) im;
             ConfigurationSection stewSection = getKitConfig().getConfigurationSection(slotPath + "stew");
             for (String stew : Objects.requireNonNull(stewSection).getKeys(false)) {
@@ -405,7 +364,7 @@ public final class GiveKit implements KitCommand {
             }
         }
 
-        if (Main.version >= 19 && im instanceof TropicalFishBucketMeta) {
+        if (im instanceof TropicalFishBucketMeta) {
             TropicalFishBucketMeta fishMeta = (TropicalFishBucketMeta) im;
             DyeColor fishBodyColor = DyeColor.valueOf(getKitConfig().getString(slotPath + "fish.bodyColor"));
             fishMeta.setBodyColor(fishBodyColor);

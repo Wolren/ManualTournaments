@@ -2,6 +2,7 @@ package net.flex.ManualTournaments.commands.arenaCommands;
 
 import lombok.SneakyThrows;
 import net.flex.ManualTournaments.Main;
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.interfaces.ArenaCommand;
 import org.bukkit.entity.Player;
 
@@ -22,7 +23,7 @@ public final class RemoveArena implements ArenaCommand {
             }
             getArenaConfig().set("Arenas." + arenaName, null);
             getArenaConfig().save(getArenaConfigFile());
-            Main.arenaNames.remove(arenaName);
+            DataStore.getInstance().removeArena(arenaName);
             send(player, "arena-removed");
         } else sendNotExists(player);
     }

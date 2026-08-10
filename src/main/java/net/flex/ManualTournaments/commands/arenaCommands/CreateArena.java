@@ -2,6 +2,7 @@ package net.flex.ManualTournaments.commands.arenaCommands;
 
 import lombok.SneakyThrows;
 import net.flex.ManualTournaments.Main;
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.interfaces.ArenaCommand;
 import org.bukkit.entity.Player;
 
@@ -22,7 +23,7 @@ public final class CreateArena implements ArenaCommand {
             }
             getArenaConfig().set("Arenas." + arenaName, "");
             getArenaConfig().save(getArenaConfigFile());
-            Main.arenaNames.add(arenaName);
+            DataStore.getInstance().addArena(arenaName);
             send(player, "arena-create");
         } else sendNotExists(player);
     }

@@ -265,7 +265,7 @@ public class TournamentFight implements FightType {
     private void setupTeam(Team team) {
         if (team.getName().equals("1")) team.setPrefix(message("team1-prefix"));
         else if (team.getName().equals("2")) team.setPrefix(message("team2-prefix"));
-        if (Main.version >= 14) team.setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.NEVER);
+        team.setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.NEVER);
         if (!config.getBoolean("friendly-fire")) team.setAllowFriendlyFire(false);
         else team.setAllowFriendlyFire(true);
     }
@@ -308,19 +308,11 @@ public class TournamentFight implements FightType {
     }
 
     private static void playSound(Player fighter) {
-        if (Main.version >= 18) {
-            fighter.playSound(fighter.getEyeLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0F, 1.0F);
-        } else {
-            fighter.playNote(fighter.getEyeLocation(), Instrument.PIANO, Note.sharp(0, Note.Tone.G));
-        }
+        fighter.playSound(fighter.getEyeLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0F, 1.0F);
     }
 
     private static void playNote(Player fighter) {
-        if (Main.version >= 18) {
-            fighter.playSound(fighter.getEyeLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
-        } else {
-            fighter.playNote(fighter.getEyeLocation(), Instrument.PIANO, Note.flat(1, Note.Tone.B));
-        }
+        fighter.playSound(fighter.getEyeLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
     }
 
     // --- FightType interface methods ---
@@ -344,7 +336,6 @@ public class TournamentFight implements FightType {
                 .filter(online -> context.playerIsInTeam(online.getUniqueId()))
                 .forEach(online -> {
                     online.setWalkSpeed(0.2F);
-                    if (version <= 13) collidableReflection(online, true);
                     if (config.getBoolean("kill-on-fight-end")) online.setHealth(0);
                     else {
                         String path = "fight-end-spawn.";

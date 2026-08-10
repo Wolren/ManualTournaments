@@ -2,6 +2,7 @@ package net.flex.ManualTournaments.commands;
 
 import lombok.SneakyThrows;
 import net.flex.ManualTournaments.Main;
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.factories.KitFactory;
 import net.flex.ManualTournaments.factories.KitShortFactory;
 import net.flex.ManualTournaments.guis.KitGUI;
@@ -32,11 +33,11 @@ public class Kit implements TabCompleter, CommandExecutor {
         } else if (args.length == 1) {
             KitShortFactory.getCommand(args[0].toUpperCase()).execute(player, args[0]);
         } else if (args.length == 2) {
-            KitFactory.getCommand(args[0].toUpperCase()).execute(player, args[1], Main.kitNames.contains(args[1]));
+            KitFactory.getCommand(args[0].toUpperCase()).execute(player, args[1], DataStore.getInstance().hasKit(args[1]));
         } else if (args.length == 3) {
             Player target = Bukkit.getPlayer(args[2]);
             if (target != null) {
-                KitFactory.getCommand(args[0].toUpperCase()).execute(target, args[1], Main.kitNames.contains(args[1]));
+                KitFactory.getCommand(args[0].toUpperCase()).execute(target, args[1], DataStore.getInstance().hasKit(args[1]));
             }
         } else send(player, "kit-usage");
         return true;
@@ -48,7 +49,7 @@ public class Kit implements TabCompleter, CommandExecutor {
         else if (args.length == 2) {
             List<String> list = new ArrayList<>();
             if (args[0].equals("create")) list.add("[name]");
-            else if (args[0].equals("remove") || args[0].equals("give")) list.addAll(kitNames);
+            else if (args[0].equals("remove") || args[0].equals("give")) list.addAll(DataStore.getInstance().getKitNames());
             return list;
         }
         return Collections.emptyList();

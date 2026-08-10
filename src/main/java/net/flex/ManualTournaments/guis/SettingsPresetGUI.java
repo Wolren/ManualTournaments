@@ -2,6 +2,7 @@ package net.flex.ManualTournaments.guis;
 
 import lombok.SneakyThrows;
 import net.flex.ManualTournaments.Main;
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.buttons.Button;
 import net.flex.ManualTournaments.buttons.settingsButtons.EndspawnSettingsButton;
 import net.flex.ManualTournaments.factories.SettingsFactory;
@@ -64,7 +65,7 @@ public class SettingsPresetGUI {
         String path = "Presets." + context + "." + buttonConfig;
         if (context.equals("default")) {
             configValue = config.getBoolean(buttonConfig);
-        } else if (Main.presetNames.contains(context)) {
+        } else if (DataStore.getInstance().hasPreset(context)) {
             configValue = Main.getPresetConfig().getBoolean(path);
         }
         setting.setIcon(configValue ? trueIs : falseIs);
@@ -79,7 +80,7 @@ public class SettingsPresetGUI {
             menu.refreshInventory(sender);
             getPlugin().saveConfig();
             config = getPlugin().getConfig();
-        } else if (Main.presetNames.contains(context)) {
+        } else if (DataStore.getInstance().hasPreset(context)) {
             String path = "Presets." + context + "." + buttonConfig;
             boolean configValue = !Main.getPresetConfig().getBoolean(path);
             getPresetConfig().set(path, configValue);

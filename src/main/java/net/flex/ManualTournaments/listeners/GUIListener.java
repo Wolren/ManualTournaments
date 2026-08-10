@@ -1,6 +1,7 @@
 package net.flex.ManualTournaments.listeners;
 
 import net.flex.ManualTournaments.Main;
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.factories.ArenaFactory;
 import net.flex.ManualTournaments.factories.KitFactory;
 import net.flex.ManualTournaments.factories.SettingsFactory;
@@ -51,7 +52,7 @@ public class GUIListener implements Listener {
             send(player, "gui-arena-creation-cancelled");
         } else {
             String arenaName = message.replace("*", "");
-            ArenaFactory.getCommand("CREATE").execute(player, arenaName, Main.arenaNames.contains(arenaName));
+            ArenaFactory.getCommand("CREATE").execute(player, arenaName, DataStore.getInstance().hasArena(arenaName));
             Bukkit.getScheduler().runTask(getPlugin(), () -> new ArenaGUI().arenaGUI(player));
         }
     }
@@ -62,7 +63,7 @@ public class GUIListener implements Listener {
             send(player, "gui-kit-creation-cancelled");
         } else {
             String kitName = message.replace("*", "");
-            KitFactory.getCommand("CREATE").execute(player, kitName, Main.kitNames.contains(kitName));
+            KitFactory.getCommand("CREATE").execute(player, kitName, DataStore.getInstance().hasKit(kitName));
             Bukkit.getScheduler().runTask(getPlugin(), () -> KitGUI.kitGUI(player));
         }
     }

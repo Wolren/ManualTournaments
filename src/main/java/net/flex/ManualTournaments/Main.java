@@ -15,6 +15,7 @@ import net.flex.ManualTournaments.listeners.GUIListener;
 import net.flex.ManualTournaments.listeners.SpectateListener;
 import net.flex.ManualTournaments.listeners.TeamFightListener;
 import net.flex.ManualTournaments.listeners.TemporaryListener;
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.utils.UpdateChecker;
 import net.flex.ManualTournaments.utils.gui.GUI;
 import net.flex.ManualTournaments.expansions.PlaceholderHook;
@@ -44,41 +45,10 @@ public class Main extends JavaPlugin {
         return instance;
     }
     public static GUI gui;
-    public static int version;
-    public static Set<String> kitNames = new HashSet<>(), arenaNames = new HashSet<>(), presetNames = new HashSet<>();
     private static File KitsConfigFile, ArenaConfigFile, PresetConfigFile;
     private static FileConfiguration KitsConfig, ArenaConfig, PresetConfig;
     private final List<TeamFightListener> activeFightListeners = new ArrayList<>();
     private final List<TemporaryListener> activeTemporaryListeners = new ArrayList<>();
-    private static final Map<String, Integer> versionMap = new HashMap<String, Integer>() {{
-        put("v1_8_R1", 11);
-        put("v1_8_R2", 12);
-        put("v1_8_R3", 13);
-        put("v1_9_R1", 14);
-        put("v1_9_R2", 15);
-        put("v1_10_R1", 16);
-        put("v1_11_R1", 17);
-        put("v1_12_R1", 18);
-        put("v1_13_R1", 19);
-        put("v1_13_R2", 20);
-        put("v1_14_R1", 21);
-        put("v1_15_R1", 22);
-        put("v1_16_R1", 23);
-        put("v1_16_R2", 24);
-        put("v1_16_R3", 25);
-        put("v1_17_R1", 26);
-        put("v1_18_R1", 27);
-        put("v1_18_R2", 28);
-        put("v1_19_R1", 29);
-        put("v1_19_R2", 30);
-        put("v1_19_R3", 31);
-        put("v1_20_R1", 32);
-        put("v1_20_R2", 33);
-        put("v1_20_R3", 34);
-        put("v1_20_R4", 35);
-        put("v1_21_R1", 36);
-    }};
-
     public static File getKitConfigFile() {
         return KitsConfigFile;
     }
@@ -106,11 +76,6 @@ public class Main extends JavaPlugin {
     }
 
 
-
-    @Override
-    public void onLoad() {
-        version = Main.formatNMSVersion(Main.getNMSVersion());
-    }
 
     public void onEnable() {
         super.onEnable();
@@ -168,18 +133,7 @@ public class Main extends JavaPlugin {
         createArenaConfig();
         createPresetConfig();
         getConfig().options().copyDefaults(true);
-        FileConfiguration Kits = YamlConfiguration.loadConfiguration(KitsConfigFile);
-        FileConfiguration Arenas = YamlConfiguration.loadConfiguration(ArenaConfigFile);
-        FileConfiguration Presets = YamlConfiguration.loadConfiguration(PresetConfigFile);
-        if (Kits.getConfigurationSection("Kits") != null) {
-            kitNames.addAll(Objects.requireNonNull(Kits.getConfigurationSection("Kits")).getKeys(false));
-        }
-        if (Arenas.getConfigurationSection("Arenas") != null) {
-            arenaNames.addAll(Objects.requireNonNull(Arenas.getConfigurationSection("Arenas")).getKeys(false));
-        }
-        if (Presets.getConfigurationSection("Presets") != null) {
-            presetNames.addAll(Objects.requireNonNull(Presets.getConfigurationSection("Presets")).getKeys(false));
-        }
+        DataStore.getInstance().reload();
     }
 
     private void setCommands() {
@@ -206,17 +160,6 @@ public class Main extends JavaPlugin {
         pluginManager.registerEvents(new PlayerJumpEvent.CallJumpEvent(), this);
         pluginManager.registerEvents(new TournamentGUIListener(), this);
         pluginManager.registerEvents(new TournamentListener(), this);
-    }
-
-    static String getNMSVersion() {
-        String version = Bukkit.getServer().getClass().getPackage().getName();
-        return version.substring(version.lastIndexOf('.') + 1);
-    }
-
-    static int formatNMSVersion(String nms) {
-        if (Objects.requireNonNull(versionMap).containsKey(nms)) return versionMap.get(nms);
-        else if (nms.matches("v1_[4-7]_R[1-4]")) throw new IllegalArgumentException(nms + " isn't supported");
-        else return 100;
     }
 
     private void createArenaConfig() {

@@ -1,6 +1,7 @@
 package net.flex.ManualTournaments.commands;
 
 import lombok.SneakyThrows;
+import net.flex.ManualTournaments.utils.DataStore;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -23,6 +24,7 @@ public final class Reload implements CommandExecutor, TabCompleter {
             getArenaConfig().load(getArenaConfigFile());
             getPlugin().reloadConfig();
             config = getPlugin().getConfig();
+            DataStore.getInstance().reload();
             getPlugin().getLogger().info("Reloading complete");
             return true;
         } else return false;

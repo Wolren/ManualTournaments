@@ -2,6 +2,7 @@ package net.flex.ManualTournaments.commands.fightCommands;
 
 import lombok.SneakyThrows;
 import net.flex.ManualTournaments.Main;
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.commands.Spectate;
 import net.flex.ManualTournaments.commands.kitCommands.GiveKit;
 import net.flex.ManualTournaments.factories.FightFactory;
@@ -83,9 +84,7 @@ public class FfaFight implements FightType {
 
 
     private void setBoard(Team team, Player fighter, Scoreboard board) {
-        if (Main.version >= 14) {
-            team.setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.NEVER);
-        }
+        team.setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.NEVER);
         Bukkit.getOnlinePlayers().forEach(online -> online.setScoreboard(board));
         team.addEntry(fighter.getName());
     }
@@ -96,7 +95,6 @@ public class FfaFight implements FightType {
         context.cancelled.set(true);
         Bukkit.getServer().getOnlinePlayers().stream().filter(online -> context.playerIsInTeam(online.getUniqueId())).forEach(online -> {
             online.setWalkSpeed(0.2F);
-            if (version <= 13) collidableReflection(online, true);
             if (config.getBoolean("kill-on-fight-end")) online.setHealth(0);
             else if (!config.getBoolean("kill-on-fight-end")) {
                 String path = "fight-end-spawn.";
@@ -110,8 +108,8 @@ public class FfaFight implements FightType {
 
     @Override
     public boolean canStartFight(String type, Player sender) {
-        if (Main.kitNames.contains(config.getString("current-kit"))) {
-            if (Main.arenaNames.contains(config.getString("current-arena"))) {
+        if (DataStore.getInstance().hasKit(config.getString("current-kit"))) {
+            if (DataStore.getInstance().hasArena(config.getString("current-arena"))) {
                 if (type.equalsIgnoreCase("ffa")) {
                         String path = "Arenas." + config.getString("current-arena") + ".";
                         boolean pos1 = getArenaConfig().isSet(path + "pos1");
@@ -188,18 +186,10 @@ public class FfaFight implements FightType {
     }
 
     static void playSound(Player fighter) {
-        if (Main.version >= 18) {
-            fighter.playSound(fighter.getEyeLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0F, 1.0F);
-        } else {
-            fighter.playNote(fighter.getEyeLocation(), Instrument.PIANO, Note.sharp(0, Note.Tone.G));
-        }
+        fighter.playSound(fighter.getEyeLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0F, 1.0F);
     }
 
     static void playNote(Player fighter) {
-        if (Main.version >= 18) {
-            fighter.playSound(fighter.getEyeLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
-        } else {
-            fighter.playNote(fighter.getEyeLocation(), Instrument.PIANO, Note.flat(1, Note.Tone.B));
-        }
+        fighter.playSound(fighter.getEyeLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);
     }
 }

@@ -1,5 +1,6 @@
 package net.flex.ManualTournaments.commands.settingsCommand;
 
+import net.flex.ManualTournaments.utils.DataStore;
 import lombok.SneakyThrows;
 import net.flex.ManualTournaments.factories.SettingsFactory;
 import net.flex.ManualTournaments.interfaces.SettingsCommand;
@@ -14,14 +15,14 @@ public final class CurrentKitSettings implements SettingsCommand {
     @Override
     public void execute(Player player, String context, String value) {
         if (context.equals("default")) {
-            if (kitNames.contains(value)) {
+            if (DataStore.getInstance().hasKit(value)) {
                 config.set("current-kit", value);
                 getPlugin().saveConfig();
                 config = getPlugin().getConfig();
                 send(player, "config-updated-successfully");
             } else send(player, "kit-not-exists");
         } else {
-            if (kitNames.contains(value)) {
+            if (DataStore.getInstance().hasKit(value)) {
                 SettingsFactory.updatePresetConfig(player, "current-kit", context, value);
             }
         }

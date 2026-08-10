@@ -4,7 +4,7 @@ import lombok.SneakyThrows;
 import net.flex.ManualTournaments.Main;
 import net.flex.ManualTournaments.interfaces.FightType;
 import net.flex.ManualTournaments.utils.FightContext;
-import net.flex.ManualTournaments.utils.SqlMethods;
+import net.flex.ManualTournaments.utils.tournament.TournamentDatabase;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -72,7 +72,7 @@ public class TeamFightListener implements Listener {
         if (context.teams.values().isEmpty()) {
             context.fightsConfig.load(context.fightsConfigFile);
             context.fightsConfig.set("duration", context.duration - 3);
-            SqlMethods.durationUpdate(context.duration - 3);
+            TournamentDatabase.getInstance().updateFightDuration(context.fightRecordId, context.duration - 3);
             context.stopper = false;
             context.fightsConfig.save(context.fightsConfigFile);
         }
@@ -118,8 +118,8 @@ public class TeamFightListener implements Listener {
     @SneakyThrows
     private void teamHandler(Set<UUID> team, String winner) {
         if (config.getBoolean("mysql-enabled")) {
-            SqlMethods.regeneratedUpdate(regeneratedTeam1, regeneratedTeam2);
-            SqlMethods.damageUpdate(damageTeam1, damageTeam2);
+            TournamentDatabase.getInstance().updateFightTotals(context.fightRecordId,
+                    damageTeam1, damageTeam2, regeneratedTeam1, regeneratedTeam2);
         }
         if (config.getBoolean("create-fights-folder")) {
             context.fightsConfig.set("damageTeam1", damageTeam1);
@@ -133,7 +133,7 @@ public class TeamFightListener implements Listener {
         damageTeam1 = 0;
         damageTeam2 = 0;
         if (config.getBoolean("mysql-enabled")) {
-            SqlMethods.winnersUpdate(context.teamList(winner));
+            TournamentDatabase.getInstance().updateFightWinners(context.fightRecordId, context.teamList(winner));
         }
         if (config.getBoolean("create-fights-folder")) {
             context.fightsConfig.load(context.fightsConfigFile);

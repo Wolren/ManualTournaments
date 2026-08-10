@@ -2,6 +2,7 @@ package net.flex.ManualTournaments.commands.kitCommands;
 
 import lombok.SneakyThrows;
 import net.flex.ManualTournaments.Main;
+import net.flex.ManualTournaments.utils.DataStore;
 import net.flex.ManualTournaments.interfaces.KitCommand;
 import org.bukkit.*;
 import org.bukkit.block.ShulkerBox;
@@ -31,7 +32,7 @@ public final class CreateKit implements KitCommand {
                 config = getPlugin().getConfig();
             }
             getKit(player, kitName);
-            kitNames.add(kitName);
+            DataStore.getInstance().addKit(kitName);
             send(player, "kit-made");
         } else player.sendMessage(message("kit-already-exists"));
     }
@@ -55,13 +56,11 @@ public final class CreateKit implements KitCommand {
             getType(armorPath + ".", armor);
         });
 
-        if (Main.version >= 15) {
-            ItemStack offhand = inventory.getItemInOffHand();
-            if (!offhand.getType().equals(Material.AIR)) {
-                String offhandPath = path + "offhand." + offhand.getType().name();
-                getKitConfig().set(offhandPath, offhand);
-                getType(offhandPath + ".", offhand);
-            }
+        ItemStack offhand = inventory.getItemInOffHand();
+        if (!offhand.getType().equals(Material.AIR)) {
+            String offhandPath = path + "offhand." + offhand.getType().name();
+            getKitConfig().set(offhandPath, offhand);
+            getType(offhandPath + ".", offhand);
         }
 
         player.getActivePotionEffects().forEach(effect -> {
@@ -70,9 +69,7 @@ public final class CreateKit implements KitCommand {
             getKitConfig().set(effectPath + "amplifier", effect.getAmplifier());
             getKitConfig().set(effectPath + "ambient", effect.isAmbient());
             getKitConfig().set(effectPath + "particles", effect.hasParticles());
-            if (Main.version > 19) {
-                getKitConfig().set(effectPath + "icon", effect.hasIcon());
-            }
+            getKitConfig().set(effectPath + "icon", effect.hasIcon());
         });
 
         getKitConfig().save(getKitConfigFile());
@@ -84,10 +81,6 @@ public final class CreateKit implements KitCommand {
         getKitConfig().set(path + "type", is.getType().name());
 
         getKitConfig().set(path + "amount", is.getAmount());
-
-        if (Main.version <= 18) {
-            getKitConfig().set(path + "durability", is.getDurability());
-        }
 
         if (im == null) return;
 
@@ -104,11 +97,11 @@ public final class CreateKit implements KitCommand {
             getKitConfig().set(path + "flags", set);
         }
 
-        if (Main.version >= 21 && im.hasCustomModelData()) {
+        if (im.hasCustomModelData()) {
             getKitConfig().set(path + "modelData", im.getCustomModelData());
         }
 
-        if (Main.version >= 17 && im.isUnbreakable()) {
+        if (im.isUnbreakable()) {
             getKitConfig().set(path + "unbreakable", im.isUnbreakable());
         }
 
@@ -117,16 +110,12 @@ public final class CreateKit implements KitCommand {
             Collection<String> enchantList = new ArrayList<>();
             enchants.keySet().forEach(e -> {
                 int level = enchants.get(e);
-                if (version <= 18) {
-                    enchantList.add(e.getName() + " = " + level);
-                } else {
-                    enchantList.add(e.getKey() + " = " + level);
-                }
+                enchantList.add(e.getKey() + " = " + level);
             });
             getKitConfig().set(path + "enchants", enchantList);
         }
 
-        if (Main.version >= 26 && im instanceof AxolotlBucketMeta) {
+        if (im instanceof AxolotlBucketMeta) {
             AxolotlBucketMeta axolotlMeta = (AxolotlBucketMeta) im;
             if (axolotlMeta.hasVariant()) {
                 getKitConfig().set(path + "variant", axolotlMeta.getVariant().name());
@@ -140,7 +129,7 @@ public final class CreateKit implements KitCommand {
             getKitConfig().set(path + "patterns", patterns);
         }
 
-        if (Main.version >= 17 && im instanceof BlockStateMeta) {
+        if (im instanceof BlockStateMeta) {
             BlockStateMeta blockStateMeta = (BlockStateMeta) im;
             if (blockStateMeta.getBlockState() instanceof ShulkerBox) {
                 ShulkerBox shulkerBox = (ShulkerBox) blockStateMeta.getBlockState();
@@ -154,7 +143,7 @@ public final class CreateKit implements KitCommand {
             if (bookMeta.hasAuthor()) {
                 getKitConfig().set(path + "book.author", bookMeta.getAuthor());
             }
-            if (Main.version >= 16 && bookMeta.hasGeneration()) {
+            if (bookMeta.hasGeneration()) {
                 getKitConfig().set(path + "book.generation", bookMeta.getGeneration());
             }
             if (bookMeta.hasTitle()) {
@@ -166,7 +155,7 @@ public final class CreateKit implements KitCommand {
             }
         }
 
-        if (Main.version >= 23 && im instanceof CompassMeta) {
+        if (im instanceof CompassMeta) {
             CompassMeta compassMeta = (CompassMeta) im;
             if (compassMeta.hasLodestone()) {
                 saveLodestoneLocation(Objects.requireNonNull(compassMeta.getLodestone()), path + "lodestone.location.");
@@ -174,7 +163,7 @@ public final class CreateKit implements KitCommand {
             getKitConfig().set(path + "lodestone.tracking", compassMeta.isLodestoneTracked());
         }
 
-        if (Main.version >= 19 && im instanceof CrossbowMeta) {
+        if (im instanceof CrossbowMeta) {
             CrossbowMeta crossbowMeta = (CrossbowMeta) im;
             if (crossbowMeta.hasChargedProjectiles()) {
                 List<ItemStack> projectiles = crossbowMeta.getChargedProjectiles();
@@ -182,7 +171,7 @@ public final class CreateKit implements KitCommand {
             }
         }
 
-        if (Main.version >= 19 && im instanceof Damageable) {
+        if (im instanceof Damageable) {
             Damageable damageable = (Damageable) im;
             if (damageable.hasDamage()) {
                 getKitConfig().set(path + "damage", damageable.getDamage());
@@ -195,11 +184,7 @@ public final class CreateKit implements KitCommand {
             Map<Enchantment, Integer> storedEnchants = storageMeta.getStoredEnchants();
             storedEnchants.keySet().forEach(enchantment -> {
                 int level = storedEnchants.get(enchantment);
-                if (Main.version >= 19) {
-                    enchantList.add(enchantment.getKey() + " = " + level);
-                } else {
-                    enchantList.add(enchantment.getName() + " = " + level);
-                }
+                enchantList.add(enchantment.getKey() + " = " + level);
             });
             getKitConfig().set(path + "storedEnchants", enchantList);
         }
@@ -223,7 +208,7 @@ public final class CreateKit implements KitCommand {
             }
         }
 
-        if (Main.version >= 18 && im instanceof KnowledgeBookMeta) {
+        if (im instanceof KnowledgeBookMeta) {
             KnowledgeBookMeta knowledgeBookMeta = (KnowledgeBookMeta) im;
             if (knowledgeBookMeta.hasRecipes()) {
                 List<String> recipeKeys = knowledgeBookMeta.getRecipes().stream().map(NamespacedKey::toString).collect(Collectors.toList());
@@ -240,11 +225,11 @@ public final class CreateKit implements KitCommand {
         if (im instanceof MapMeta) {
             MapMeta mapMeta = (MapMeta) im;
             Color color = mapMeta.getColor();
-            if (Main.version >= 17 && color != null) {
+            if (color != null) {
                 getKitConfig().set(path + "map.color", color.asRGB());
             }
             getKitConfig().set(path + "map.scaling", mapMeta.isScaling());
-            if (Main.version >= 21 && mapMeta.getMapView() != null) {
+            if (mapMeta.getMapView() != null) {
                 MapView mapView = mapMeta.getMapView();
                 getKitConfig().set(path + "map.view.id", mapView.getId());
                 getKitConfig().set(path + "map.view.scale", mapView.getScale().name());
@@ -252,34 +237,18 @@ public final class CreateKit implements KitCommand {
                 getKitConfig().set(path + "map.view.centerX", mapMeta.getMapView().getCenterX());
                 getKitConfig().set(path + "map.view.centerZ", mapMeta.getMapView().getCenterZ());
                 getKitConfig().set(path + "map.view.locked", mapView.isLocked());
-                if (Main.version >= 22) {
-                    getKitConfig().set(path + "map.view.tracking", mapView.isTrackingPosition());
-                }
+                getKitConfig().set(path + "map.view.tracking", mapView.isTrackingPosition());
                 getKitConfig().set(path + "map.view.unlimitedTracking", mapView.isUnlimitedTracking());
             }
         }
 
         if (im instanceof PotionMeta) {
-            if (Main.version >= 14) {
-                PotionMeta potionMeta = (PotionMeta) im;
-                getKitConfig().set(path + "potion.type", potionMeta.getBasePotionData().getType().name());
-                getKitConfig().set(path + "potion.extended", potionMeta.getBasePotionData().isExtended());
-                getKitConfig().set(path + "potion.upgraded", potionMeta.getBasePotionData().isUpgraded());
-                if (Main.version >= 17) {
-                    Color color = potionMeta.getColor();
-                    if (potionMeta.hasColor() && color != null) {
-                        getKitConfig().set(path + "potion.color", color.asRGB());
-                    }
-                }
-            } else {
-                try {
-                    Class<?> potionClass = Class.forName("org.bukkit.potion.Potion");
-                    Object potion = potionClass.getMethod("fromItemStack", ItemStack.class).invoke(null, is);
-                    getKitConfig().set(path + "potion.type", potionClass.getMethod("getType").invoke(potion).toString());
-                    getKitConfig().set(path + "potion.extended", potionClass.getMethod("hasExtendedDuration").invoke(potion));
-                    getKitConfig().set(path + "potion.level", potionClass.getMethod("getLevel").invoke(potion));
-                    getKitConfig().set(path + "potion.splash", potionClass.getMethod("isSplash").invoke(potion));
-                } catch (ReflectiveOperationException ignored) { }
+            PotionMeta potionMeta = (PotionMeta) im;
+            getKitConfig().set(path + "potion.type", potionMeta.getBasePotionData().getType().name());
+            getKitConfig().set(path + "potion.extended", potionMeta.getBasePotionData().isExtended());
+            getKitConfig().set(path + "potion.upgraded", potionMeta.getBasePotionData().isUpgraded());
+            if (potionMeta.hasColor() && potionMeta.getColor() != null) {
+                getKitConfig().set(path + "potion.color", potionMeta.getColor().asRGB());
             }
         }
 
@@ -293,18 +262,12 @@ public final class CreateKit implements KitCommand {
         if (im instanceof SkullMeta) {
             SkullMeta skullMeta = (SkullMeta) im;
             if (skullMeta.hasOwner()) {
-                if (Main.version <= 18) {
-                    getKitConfig().set(path + "skull.owner", skullMeta.getOwner());
-                } else {
-                    getKitConfig().set(path + "skull.owner", Objects.requireNonNull(Objects.requireNonNull(skullMeta.getOwningPlayer()).getUniqueId()).toString());
-                }
+                getKitConfig().set(path + "skull.owner", Objects.requireNonNull(Objects.requireNonNull(skullMeta.getOwningPlayer()).getUniqueId()).toString());
             }
-            if (version >= 32) {
-                getKitConfig().set(path + "skull.sound", skullMeta.getNoteBlockSound());
-            }
+            getKitConfig().set(path + "skull.sound", skullMeta.getNoteBlockSound());
         }
 
-        if (Main.version > 22 && im instanceof SuspiciousStewMeta) {
+        if (im instanceof SuspiciousStewMeta) {
             SuspiciousStewMeta stewMeta = (SuspiciousStewMeta) im;
             if (stewMeta.hasCustomEffects()) {
                 List<PotionEffect> potionEffects = stewMeta.getCustomEffects();
@@ -321,7 +284,7 @@ public final class CreateKit implements KitCommand {
             }
         }
 
-        if (Main.version >= 19 && im instanceof TropicalFishBucketMeta) {
+        if (im instanceof TropicalFishBucketMeta) {
             TropicalFishBucketMeta tropicalFishMeta = (TropicalFishBucketMeta) im;
             if (tropicalFishMeta.hasVariant()) {
                 getKitConfig().set(path + "fish.bodyColor", tropicalFishMeta.getBodyColor().name());
