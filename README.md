@@ -12,6 +12,7 @@ Spigot/Paper plugin for organizing manual fights and automated single-eliminatio
 [![Minecraft][mc-badge]][mc-url]
 [![CI][ci-badge]][ci-url]
 [![Scorecard][scorecard-badge]][scorecard-url]
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20Wolren-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/wolren)
 
 </div>
 
