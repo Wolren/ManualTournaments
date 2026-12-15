@@ -33,7 +33,7 @@ Spigot/Paper plugin for organizing manual fights and automated single-eliminatio
 - **Live scoreboard** - shown only to participants and spectators
 - **Configurable messages** - all chat messages in config.yml with placeholders
 - **Interactive GUIs** - arena, kit, settings, and bracket management
-- **1.8 to 1.21 support** - across all listed Minecraft versions
+- **1.8 to 1.21 plus 26.x support** - verified end to end on Paper 26.1.2, 26.2, and 26.3
 
 ## Architecture
 
@@ -211,25 +211,25 @@ Other plugins can listen for tournament lifecycle:
 
 ## Building
 
-Requires JDK 21.
+Requires JDK 25. The Paper 26.x API class files target Java 25, while the plugin bytecode stays at release 11.
 
 ```bash
-JAVA_HOME="path/to/jdk-21" mvn clean package
+JAVA_HOME="path/to/jdk-25" mvn clean package
 ```
 
-The shaded JAR is at `target/ManualTournaments-1.5.1.jar`.
+The shaded JAR is at `target/ManualTournaments-1.6.0.jar`.
 
 ### Running tests
 
 ```bash
-JAVA_HOME="path/to/jdk-21" mvn test
+JAVA_HOME="path/to/jdk-25" mvn test
 ```
 
-31 tests covering bracket logic, team generation, serialization, and edge cases.
+48 tests covering bracket logic, team generation, serialization, plugin startup on MockBukkit, and scheduler matching.
 
 ## Version Support
 
-The plugin supports Minecraft 1.8 through 1.21 on Spigot and Paper. Some features may behave differently across versions:
+The plugin supports Minecraft 1.8 through 1.21 plus the 26.x line on Spigot and Paper. The default build compiles against Paper 26.3. Runtime was verified on Paper 26.1.2 build 74, Paper 26.2 build 135, and Paper 26.3 build 277. Compilation was also verified against Spigot 26.3. Minecraft 26.x servers run on Java 25, and the plugin jar bytecode remains release 11. Some features may behave differently across versions:
 
 - **Countdown sounds** - prior to 1.12 the experience orb was unavailable
 - **Spigot** - spectators can perform empty hits on entities; sounds not cancellable
@@ -240,7 +240,7 @@ The plugin supports Minecraft 1.8 through 1.21 on Spigot and Paper. Some feature
 
 | Tool | Purpose |
 |---|---|
-| Java 21 | Language and build target |
+| Java 25 build JDK, release 11 bytecode | Build and runtime target |
 | Spigot / Paper API | Server APIs |
 | Maven | Build tool |
 | HikariCP | MySQL connection pool |
@@ -280,9 +280,9 @@ PolyForm Noncommercial 1.0.0 - free for noncommercial use; commercial use and mo
 [issues-url]: https://github.com/Wolren/ManualTournaments/issues
 [size-badge]: https://img.shields.io/github/languages/code-size/Wolren/ManualTournaments
 [repo-url]: https://github.com/Wolren/ManualTournaments
-[java-badge]: https://img.shields.io/badge/Java-21-orange?logo=java
+[java-badge]: https://img.shields.io/badge/Java-25-orange?logo=java
 [pom-url]: pom.xml
-[mc-badge]: https://img.shields.io/badge/Minecraft-1.8--1.21-green?logo=minecraft
+[mc-badge]: https://img.shields.io/badge/Minecraft-1.8--26.x-green?logo=minecraft
 [mc-url]: https://minecraft.net
 [ci-badge]: https://github.com/Wolren/ManualTournaments/actions/workflows/ci.yml/badge.svg
 [ci-url]: https://github.com/Wolren/ManualTournaments/actions/workflows/ci.yml

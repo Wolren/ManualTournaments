@@ -13,17 +13,27 @@ jobs:
       matrix:
         include:
           - profile: paper
+            api-version: 26.3.build.277-stable
+            java: 25
+            test: true
+            mockbukkit-api: 26.3
+            mockbukkit-version: 4.134.1
+            test-release: 25
+          - profile: spigot
+            api-version: 26.3-R0.1-SNAPSHOT
+            java: 25
+            test: false
+          - profile: spigot
+            api-version: 26.1.2-R0.1-SNAPSHOT
+            java: 25
+            test: false
+          - profile: paper
             api-version: 1.21.11-R0.1-SNAPSHOT
             java: 21
             test: true
-          - profile: spigot
-            api-version: 1.21.1-R0.1-SNAPSHOT
-            java: 21
-            test: false
-          - profile: spigot
-            api-version: 1.21.3-R0.1-SNAPSHOT
-            java: 21
-            test: false
+            mockbukkit-api: 1.21
+            mockbukkit-version: 4.110.0
+            test-release: 21
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,4 +49,9 @@ jobs:
           -Dapi.version=${{ matrix.api-version }}
       - name: Run tests
         if: matrix.test
-        run: mvn test --no-transfer-progress -Ppaper -Dapi.version=${{ matrix.api-version }}
+        run: >
+          mvn test --no-transfer-progress -Ppaper
+          -Dapi.version=${{ matrix.api-version }}
+          -Dmockbukkit.api=${{ matrix.mockbukkit-api }}
+          -Dmockbukkit.version=${{ matrix.mockbukkit-version }}
+          -Dmaven.compiler.testRelease=${{ matrix.test-release }}

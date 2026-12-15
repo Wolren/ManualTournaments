@@ -5,10 +5,14 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>net.flex</groupId>
     <artifactId>ManualTournaments</artifactId>
-    <version>1.5.1</version>
+    <version>1.6.0</version>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <api.version>1.21.11-R0.1-SNAPSHOT</api.version>
+        <api.version>26.3.build.277-stable</api.version>
+        <lombok.version>1.18.48</lombok.version>
+        <mockbukkit.api>26.3</mockbukkit.api>
+        <mockbukkit.version>4.134.1</mockbukkit.version>
+        <maven.compiler.testRelease>25</maven.compiler.testRelease>
         <!-- HikariCP 6+ requires Java 11; shaded into the final jar, so the
              plugin's own bytecode floor must match or Java 8 servers hit
              UnsupportedClassVersionError when MySQL is enabled. -->
@@ -38,7 +42,7 @@
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
-            <version>1.18.46</version>
+            <version>${lombok.version}</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
@@ -61,8 +65,8 @@
         </dependency>
         <dependency>
             <groupId>org.mockbukkit.mockbukkit</groupId>
-            <artifactId>mockbukkit-v1.21</artifactId>
-            <version>4.110.0</version>
+            <artifactId>mockbukkit-v${mockbukkit.api}</artifactId>
+            <version>${mockbukkit.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -102,6 +106,14 @@
                 <version>3.15.0</version>
                 <configuration>
                     <release>${maven.compiler.release}</release>
+                    <!-- JDK 25 javac no longer discovers processors from the compile classpath -->
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
                 </configuration>
                 <executions>
                     <execution>
@@ -113,7 +125,7 @@
                     <execution>
                         <id>default-testCompile</id>
                         <configuration>
-                            <release>21</release>
+                            <release>${maven.compiler.testRelease}</release>
                         </configuration>
                     </execution>
                 </executions>
